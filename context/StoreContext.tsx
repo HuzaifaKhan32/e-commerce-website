@@ -4,10 +4,10 @@ import React, { createContext, useContext, useState, useEffect, ReactNode, useCa
 import { useRouter } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
 import { Product, CartItem } from '@/types';
-import { generateEmailContent } from '@/services/emailService';
 import toast from 'react-hot-toast';
 
 const GUEST_CART_KEY = 'guestCart';
+const GUEST_WISHLIST_KEY = 'guestWishlist';
 
 export interface CheckoutInfo {
   fullName: string;
@@ -18,6 +18,13 @@ export interface CheckoutInfo {
   state: string;
   postalCode: string;
   country: string;
+}
+
+export interface LastOrder {
+  orderId?: string;
+  orderNumber?: string;
+  items: CartItem[];
+  info: CheckoutInfo;
 }
 
 export interface UserSession {
@@ -35,7 +42,7 @@ interface StoreContextType {
   cart: CartItem[];
   wishlist: string[];
   recentlyViewed: string[];
-  lastOrder: { items: CartItem[]; info: CheckoutInfo } | null;
+  lastOrder: LastOrder | null;
   searchQuery: string;
   emailPreview: { subject: string; body: string } | null;
   isEmailLoading: boolean;
@@ -88,6 +95,26 @@ const clearGuestCartStorage = () => {
   localStorage.removeItem(GUEST_CART_KEY);
 };
 
+const loadGuestWishlist = (): string[] => {
+  if (typeof window === 'undefined') return [];
+  try {
+    const saved = localStorage.getItem(GUEST_WISHLIST_KEY);
+    return saved ? JSON.parse(saved) : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveGuestWishlist = (ids: string[]) => {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(GUEST_WISHLIST_KEY, JSON.stringify(ids));
+};
+
+const clearGuestWishlistStorage = () => {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(GUEST_WISHLIST_KEY);
+};
+
 export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const router = useRouter();
   const { data: nextAuthSession, status } = useSession();
@@ -96,7 +123,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [recentlyViewed, setRecentlyViewed] = useState<string[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [lastOrder, setLastOrder] = useState<{ items: CartItem[]; info: CheckoutInfo } | null>(null);
+  const [lastOrder, setLastOrder] = useState<LastOrder | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [emailPreview, setEmailPreview] = useState<{ subject: string; body: string } | null>(null);
   const [isEmailLoading, setIsEmailLoading] = useState(false);
@@ -198,6 +225,24 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
   };
 
+  const mergeGuestWishlistToServer = async () => {
+    const guestIds = loadGuestWishlist();
+    if (guestIds.length === 0) return;
+
+    for (const productId of guestIds) {
+      try {
+        await fetch('/api/wishlist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ productId }),
+        });
+      } catch (e) {
+        console.error('Failed to merge guest wishlist item', e);
+      }
+    }
+    clearGuestWishlistStorage();
+  };
+
   useEffect(() => {
     fetchAllProducts();
   }, []);
@@ -206,18 +251,22 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     if (typeof window !== 'undefined') {
       const savedRV = localStorage.getItem('recentlyViewed');
       if (savedRV) setRecentlyViewed(JSON.parse(savedRV));
+      try {
+        const savedOrder = sessionStorage.getItem('lastOrder');
+        if (savedOrder) setLastOrder(JSON.parse(savedOrder));
+      } catch {}
     }
   }, []);
 
   useEffect(() => {
     if (status === 'authenticated') {
-      mergeGuestCartToServer().then(() => {
+      Promise.all([mergeGuestCartToServer(), mergeGuestWishlistToServer()]).then(() => {
         fetchCart();
         fetchWishlist();
       });
     } else if (status === 'unauthenticated') {
       setCart(loadGuestCart());
-      setWishlist([]);
+      setWishlist(loadGuestWishlist());
     }
   }, [status]);
 
@@ -226,6 +275,12 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       saveGuestCart(cart);
     }
   }, [cart, status]);
+
+  useEffect(() => {
+    if (status !== 'authenticated') {
+      saveGuestWishlist(wishlist);
+    }
+  }, [wishlist, status]);
 
   const login = () => {
     console.warn('Manual login called. Use NextAuth signIn instead.');
@@ -239,12 +294,30 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const addToCart = async (product: Product, quantity: number, color: string) => {
     if (status !== 'authenticated') {
-      toast( 'Please sign in to add items to your cart');
-      router.push('/auth?callbackUrl=/shop');
+      setCart((prev) => {
+        const existing = prev.find((i) => i.productId === product.id && i.color === color);
+        if (existing) {
+          return prev.map((i) =>
+            i.id === existing.id ? { ...i, quantity: i.quantity + quantity } : i
+          );
+        }
+        return [
+          ...prev,
+          {
+            id: `guest-${product.id}-${color}-${Date.now()}`,
+            productId: product.id,
+            name: product.name,
+            price: product.price,
+            imageUrl: product.imageUrl,
+            quantity,
+            color,
+          },
+        ];
+      });
+      openCartDrawer();
+      toast.success(`${product.name} added to your bag`);
       return;
     }
-
-    const existing = cart.find((i) => i.productId === product.id && i.color === color);
 
     const tempId = `temp-${Date.now()}`;
     const optimisticItem: CartItem = {
@@ -281,12 +354,6 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const toggleCart = (product: Product) => {
-    if (status !== 'authenticated') {
-      toast( 'Please sign in to add items to your cart');
-      router.push('/auth?callbackUrl=/shop');
-      return;
-    }
-
     if (isProductInCart(product.id)) {
       const item = cart.find((c) => c.productId === product.id);
       if (item) removeFromCart(item.id);
@@ -350,14 +417,13 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const toggleWishlist = async (productId: string) => {
-    if (status !== 'authenticated') {
-      toast( 'Please sign in to save items to your wishlist');
-      router.push('/auth?callbackUrl=/wishlist');
-      return;
-    }
-
     const isAdded = !wishlist.includes(productId);
     setWishlist((prev) => (isAdded ? [...prev, productId] : prev.filter((id) => id !== productId)));
+
+    if (status !== 'authenticated') {
+      toast.success(isAdded ? 'Added to wishlist!' : 'Removed from wishlist');
+      return;
+    }
 
     try {
       const res = isAdded
@@ -397,14 +463,21 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const triggerEmailNotification = async (type: 'order' | 'shipping', data: any) => {
+    if (status !== 'authenticated') return;
     setIsEmailLoading(true);
     try {
-      const email = await generateEmailContent(type, data);
-      setEmailPreview(email);
-      toast.success( 'Email notification generated successfully');
+      const res = await fetch('/api/ai/generate-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, data }),
+      });
+      if (res.ok) {
+        const email = await res.json();
+        setEmailPreview(email);
+        toast.success('Email notification generated successfully');
+      }
     } catch (e) {
       console.error('Email generation failed', e);
-      toast.error( 'Failed to generate email notification');
     } finally {
       setIsEmailLoading(false);
     }
@@ -414,12 +487,6 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const placeOrder = async (info: CheckoutInfo) => {
     if (isPlacingOrder) return;
-
-    if (status !== 'authenticated') {
-      toast( 'Please sign in to complete your order');
-      router.push('/auth?callbackUrl=/checkout');
-      return;
-    }
 
     if (cart.length === 0) {
       toast.error( 'Your bag is empty');
@@ -438,6 +505,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           items: cart.map((item) => ({
             productId: item.productId,
             quantity: item.quantity,
+            color: item.color,
           })),
           info,
         }),
@@ -449,9 +517,18 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         return;
       }
 
+      const result = await res.json();
       toast.success( 'Order placed successfully!');
-      const orderData = { items: [...cart], info };
+      const orderData: LastOrder = {
+        orderId: result.orderId,
+        orderNumber: result.orderNumber,
+        items: [...cart],
+        info,
+      };
       setLastOrder(orderData);
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem('lastOrder', JSON.stringify(orderData));
+      }
       setCart([]);
       clearGuestCartStorage();
       router.push('/confirmation');

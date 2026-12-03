@@ -1,26 +1,44 @@
 import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { sendContactNotificationEmail } from '@/lib/mailer';
+import { sanitizeInput } from '@/utils/security';
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const { name, email, subject, message } = body;
 
-    // Validate input
     if (!name || !email || !subject || !message) {
       return NextResponse.json({ error: 'All fields are required' }, { status: 400 });
     }
 
-    if (!email.includes('@')) {
+    if (typeof email !== 'string' || !email.includes('@')) {
       return NextResponse.json({ error: 'Valid email is required' }, { status: 400 });
     }
 
-    // In a real application, you would send an email or save to DB
-    console.log(`New contact message from ${name} (${email}): ${subject} - ${message}`);
-    
-    // You could use Resend or Nodemailer here
-    
-    return NextResponse.json({ 
-      message: 'Thank you for your message! We will get back to you soon.' 
+    const cleanName = sanitizeInput(String(name).trim());
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanSubject = sanitizeInput(String(subject).trim());
+    const cleanMessage = sanitizeInput(String(message).trim());
+
+    await prisma.contactMessage.create({
+      data: {
+        name: cleanName,
+        email: cleanEmail,
+        subject: cleanSubject,
+        message: cleanMessage,
+      },
+    });
+
+    await sendContactNotificationEmail({
+      name: cleanName,
+      email: cleanEmail,
+      subject: cleanSubject,
+      message: cleanMessage,
+    });
+
+    return NextResponse.json({
+      message: 'Thank you for your message! We will get back to you soon.',
     });
   } catch (error) {
     console.error('Contact error:', error);

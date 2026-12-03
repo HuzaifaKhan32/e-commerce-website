@@ -8,11 +8,44 @@ export async function GET(req: Request) {
   const productId = searchParams.get('productId');
   const userId = searchParams.get('userId');
 
-  if (!productId) {
-    return NextResponse.json({ error: 'Product ID is required' }, { status: 400 });
-  }
-
   try {
+    if (!productId) {
+      const session = await getServerSession(authOptions);
+      if (session?.user?.role !== 'admin') {
+        return NextResponse.json({ error: 'Product ID is required' }, { status: 400 });
+      }
+
+      const allReviews = await prisma.review.findMany({
+        include: {
+          user: { select: { name: true, email: true } },
+          product: { select: { name: true, imag_url: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      return NextResponse.json(
+        allReviews.map((review: any) => ({
+          id: review.id,
+          product_id: review.productId,
+          user_id: review.userId,
+          rating: review.rating,
+          title: review.title,
+          comment: review.comment,
+          status: review.status,
+          approved: review.status === 'approved',
+          created_at: review.createdAt,
+          users: {
+            name: review.user?.name || review.reviewerName || 'Verified Buyer',
+            email: review.user?.email || review.reviewerEmail || '',
+          },
+          products: {
+            name: review.product?.name || 'Product',
+            image_url: review.product?.imag_url || '',
+          },
+        }))
+      );
+    }
+
     const data = await prisma.review.findMany({
       where: {
         productId,
@@ -42,8 +75,8 @@ export async function GET(req: Request) {
       status: review.status,
       created_at: review.createdAt,
       users: {
-        name: review.user?.name || '',
-        email: review.user?.email || ''
+        name: review.user?.name || review.reviewerName || 'Verified Buyer',
+        email: review.user?.email || review.reviewerEmail || ''
       }
     }));
 
@@ -60,57 +93,114 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const { productId, rating, title, comment, reviewerName, reviewerEmail, orderNumber } = await req.json();
 
-  const { productId, rating, title, comment } = await req.json();
-
-  if (!productId || rating < 1 || rating > 5) {
+  if (!productId || !rating || rating < 1 || rating > 5) {
     return NextResponse.json({ error: 'Valid product ID and rating (1-5) are required' }, { status: 400 });
   }
 
   try {
-    // Check if user has already reviewed this product
-    const existingReview = await prisma.review.findFirst({
+    if (session?.user?.id) {
+      const existingReview = await prisma.review.findFirst({
+        where: { productId, userId: session.user.id },
+        select: { id: true }
+      });
+
+      if (existingReview) {
+        return NextResponse.json({ error: 'You have already reviewed this product' }, { status: 400 });
+      }
+
+      const orderItem = await prisma.orderItems.findFirst({
+        where: {
+          productId,
+          order: { userId: session.user.id }
+        }
+      });
+
+      if (!orderItem) {
+        return NextResponse.json({ error: 'You must purchase this product before reviewing it' }, { status: 400 });
+      }
+
+      const data = await prisma.review.create({
+        data: {
+          productId,
+          userId: session.user.id,
+          rating: Number(rating),
+          title,
+          comment,
+          status: 'pending'
+        }
+      });
+
+      return NextResponse.json({
+        id: data.id,
+        product_id: data.productId,
+        user_id: data.userId,
+        rating: data.rating,
+        title: data.title,
+        comment: data.comment,
+        status: data.status,
+        created_at: data.createdAt
+      });
+    }
+
+    // Guest verified-purchase review
+    const cleanEmail = typeof reviewerEmail === 'string' ? reviewerEmail.trim().toLowerCase() : '';
+    const cleanOrderNum = typeof orderNumber === 'string' ? orderNumber.trim() : '';
+    const cleanName = typeof reviewerName === 'string' ? reviewerName.trim() : '';
+
+    if (!cleanName || !cleanEmail || !cleanOrderNum) {
+      return NextResponse.json(
+        { error: 'Please provide your name, email, and order number to verify your purchase' },
+        { status: 400 }
+      );
+    }
+
+    const existingGuestReview = await prisma.review.findFirst({
       where: {
         productId,
-        userId: session.user.id
+        reviewerEmail: { equals: cleanEmail, mode: 'insensitive' }
       },
       select: { id: true }
     });
 
-    if (existingReview) {
+    if (existingGuestReview) {
       return NextResponse.json({ error: 'You have already reviewed this product' }, { status: 400 });
     }
 
-    // Check if user has purchased the product
-    const orderItem = await prisma.orderItems.findFirst({
+    const verifiedOrder = await prisma.orders.findFirst({
       where: {
-        productId,
-        order: {
-          userId: session.user.id
-        }
-      }
+        OR: [
+          { orderNumber: { equals: cleanOrderNum, mode: 'insensitive' } },
+          { id: cleanOrderNum }
+        ],
+        customerEmail: { equals: cleanEmail, mode: 'insensitive' },
+        items: { some: { productId } }
+      },
+      select: { id: true }
     });
 
-    if (!orderItem) {
-      return NextResponse.json({ error: 'You must purchase this product before reviewing it' }, { status: 400 });
+    if (!verifiedOrder) {
+      return NextResponse.json(
+        { error: 'No matching purchase found for that order number and email' },
+        { status: 400 }
+      );
     }
 
-    // Insert the new review (pending approval)
     const data = await prisma.review.create({
       data: {
         productId,
-        userId: session.user.id,
+        reviewerName: cleanName,
+        reviewerEmail: cleanEmail,
+        orderNumber: cleanOrderNum,
         rating: Number(rating),
         title,
         comment,
-        status: 'pending' // Reviews need admin approval
+        status: 'pending'
       }
     });
 
-    const mapped = {
+    return NextResponse.json({
       id: data.id,
       product_id: data.productId,
       user_id: data.userId,
@@ -119,9 +209,7 @@ export async function POST(req: Request) {
       comment: data.comment,
       status: data.status,
       created_at: data.createdAt
-    };
-
-    return NextResponse.json(mapped);
+    });
   } catch (err: any) {
     console.error('Database insert error:', err);
     return NextResponse.json({

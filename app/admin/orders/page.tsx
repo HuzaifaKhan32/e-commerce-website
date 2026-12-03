@@ -1,24 +1,39 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { FiPackage, FiClock, FiCheckCircle, FiTruck, FiLoader } from 'react-icons/fi';
+import { FiPackage, FiClock, FiCheckCircle, FiTruck, FiLoader, FiChevronDown, FiChevronUp, FiMapPin, FiPhone } from 'react-icons/fi';
+import { formatPrice } from '@/utils/orderSummary';
 
 interface Order {
   id: string;
-  user_id: string;
+  order_number?: string;
+  user_id: string | null;
+  customer_name?: string;
+  customer_email?: string;
+  customer_phone?: string;
+  shipping_address?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  country?: string;
+  payment_method?: string;
+  subtotal?: number;
+  tax?: number;
   total: number;
   status: string;
   created_at: string;
   users: {
     name: string;
     email: string;
-  };
+  } | null;
   order_items: {
     id: string;
     quantity: number;
+    color?: string;
     price: number;
     products: {
       name: string;
+      image_url?: string;
     };
   }[];
 }
@@ -26,6 +41,7 @@ interface Order {
 export default function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchOrders();
@@ -106,7 +122,7 @@ export default function AdminOrders() {
     <div className="space-y-6 animate-fade-in">
       <div>
         <h1 className="text-3xl font-serif font-bold text-secondary mb-2">Orders</h1>
-        <p className="text-grey">Manage and track customer orders</p>
+        <p className="text-grey">Manage and track customer and guest orders</p>
       </div>
 
       <div className="bg-white rounded-2xl border border-taupe/20 overflow-hidden">
@@ -114,7 +130,7 @@ export default function AdminOrders() {
           <table className="w-full">
             <thead className="bg-ivory/30 border-b border-taupe/20">
               <tr>
-                <th className="text-left px-6 py-4 text-xs font-bold text-taupe uppercase tracking-widest">Order ID</th>
+                <th className="text-left px-6 py-4 text-xs font-bold text-taupe uppercase tracking-widest">Order #</th>
                 <th className="text-left px-6 py-4 text-xs font-bold text-taupe uppercase tracking-widest">Customer</th>
                 <th className="text-left px-6 py-4 text-xs font-bold text-taupe uppercase tracking-widest">Items</th>
                 <th className="text-left px-6 py-4 text-xs font-bold text-taupe uppercase tracking-widest">Total</th>
@@ -124,44 +140,107 @@ export default function AdminOrders() {
               </tr>
             </thead>
             <tbody className="divide-y divide-taupe/10">
-              {orders.map((order) => (
-                <tr key={order.id} className="hover:bg-ivory/20 transition-colors">
-                  <td className="px-6 py-4 font-mono text-sm font-bold text-secondary">
-                    {order.id.slice(0, 8).toUpperCase()}
-                  </td>
-                  <td className="px-6 py-4">
-                    <div>
-                      <p className="font-bold text-secondary">{order.users.name}</p>
-                      <p className="text-xs text-grey">{order.users.email}</p>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-grey">{order.order_items.length} items</td>
-                  <td className="px-6 py-4 font-bold text-primary">${order.total.toFixed(2)}</td>
-                  <td className="px-6 py-4">
-                    <div className={`flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold uppercase tracking-widest w-fit ${getStatusColor(order.status)}`}>
-                      {getStatusIcon(order.status)}
-                      {order.status}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-grey text-sm">
-                    {new Date(order.created_at).toLocaleDateString()}
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center justify-end">
-                      <select
-                        value={order.status}
-                        onChange={(e) => handleStatusUpdate(order.id, e.target.value)}
-                        className="px-3 py-2 border border-taupe/30 rounded-lg text-xs font-bold bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
-                      >
-                        <option value="pending">Pending</option>
-                        <option value="processing">Processing</option>
-                        <option value="shipped">Shipped</option>
-                        <option value="delivered">Delivered</option>
-                      </select>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {orders.map((order) => {
+                const displayName = order.customer_name || order.users?.name || 'Guest Customer';
+                const displayEmail = order.customer_email || order.users?.email || 'No email';
+                const isExpanded = expandedId === order.id;
+
+                return (
+                  <React.Fragment key={order.id}>
+                    <tr className="hover:bg-ivory/20 transition-colors">
+                      <td className="px-6 py-4 font-mono text-xs font-bold text-secondary">
+                        <div>{order.order_number || order.id.slice(0, 8).toUpperCase()}</div>
+                        {!order.user_id && (
+                          <span className="inline-block mt-1 text-[10px] font-sans uppercase tracking-wider bg-ivory text-grey px-2 py-0.5 rounded">
+                            Guest
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4">
+                        <div>
+                          <p className="font-bold text-secondary">{displayName}</p>
+                          <p className="text-xs text-grey">{displayEmail}</p>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-grey">{order.order_items.length} items</td>
+                      <td className="px-6 py-4 font-bold text-primary">{formatPrice(order.total)}</td>
+                      <td className="px-6 py-4">
+                        <div className={`flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold uppercase tracking-widest w-fit ${getStatusColor(order.status)}`}>
+                          {getStatusIcon(order.status)}
+                          {order.status}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-grey text-sm">
+                        {new Date(order.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center justify-end gap-2">
+                          <select
+                            value={order.status}
+                            onChange={(e) => handleStatusUpdate(order.id, e.target.value)}
+                            className="px-3 py-2 border border-taupe/30 rounded-lg text-xs font-bold bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
+                          >
+                            <option value="pending">Pending</option>
+                            <option value="processing">Processing</option>
+                            <option value="shipped">Shipped</option>
+                            <option value="delivered">Delivered</option>
+                          </select>
+                          <button
+                            onClick={() => setExpandedId(isExpanded ? null : order.id)}
+                            className="p-2 rounded-lg border border-taupe/20 text-grey hover:text-secondary hover:bg-ivory/40 transition-colors"
+                            aria-label="Toggle order details"
+                          >
+                            {isExpanded ? <FiChevronUp /> : <FiChevronDown />}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+
+                    {isExpanded && (
+                      <tr className="bg-ivory/20">
+                        <td colSpan={7} className="px-6 py-6">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-2">
+                              <h4 className="text-xs font-bold uppercase tracking-widest text-taupe flex items-center gap-2">
+                                <FiMapPin /> Shipping Details
+                              </h4>
+                              <p className="text-sm text-secondary font-medium">
+                                {order.shipping_address || 'No street address recorded'}<br />
+                                {[order.city, order.state, order.postal_code].filter(Boolean).join(', ')}
+                                {order.country ? ` · ${order.country}` : ''}
+                              </p>
+                              {order.customer_phone && (
+                                <p className="text-xs text-grey flex items-center gap-1.5">
+                                  <FiPhone /> {order.customer_phone}
+                                </p>
+                              )}
+                              <p className="text-xs text-grey pt-1">
+                                Payment: <span className="font-bold text-secondary">Cash on Delivery</span>
+                              </p>
+                            </div>
+
+                            <div className="space-y-2">
+                              <h4 className="text-xs font-bold uppercase tracking-widest text-taupe">Items Ordered</h4>
+                              <div className="space-y-2">
+                                {order.order_items.map((item) => (
+                                  <div key={item.id} className="flex justify-between text-sm">
+                                    <span className="text-secondary">
+                                      {item.products?.name || 'Product'} ({item.color || 'Espresso'}) × {item.quantity}
+                                    </span>
+                                    <span className="font-bold text-secondary">
+                                      {formatPrice(item.price * item.quantity)}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>

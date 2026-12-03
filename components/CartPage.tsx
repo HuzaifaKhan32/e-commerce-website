@@ -50,11 +50,11 @@ const CartPage: React.FC<CartPageProps> = ({ items, onUpdateQuantity, onRemove, 
             {!session.user && (
               <div className="bg-ivory/50 border border-primary/20 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <p className="text-sm text-secondary font-medium">
-                  Sign in at checkout to save your bag and track your order.
+                  Guest checkout is available — or sign in (optional) to use saved addresses and track your orders.
                 </p>
-                <Link href="/auth?callbackUrl=/checkout">
-                  <button className="text-xs font-bold uppercase tracking-widest text-primary hover:text-secondary transition-colors">
-                    Sign In →
+                <Link href="/auth?callbackUrl=/cart">
+                  <button className="text-xs font-bold uppercase tracking-widest text-primary hover:text-secondary transition-colors shrink-0">
+                    Sign In (Optional) →
                   </button>
                 </Link>
               </div>

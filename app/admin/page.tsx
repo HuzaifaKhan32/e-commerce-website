@@ -1,18 +1,19 @@
 'use client';
 
-import React from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import AdminPortal from '@/components/Admin/AdminPortal';
-import { useStore } from '@/context/StoreContext';
+import LoadingSpinner from '@/components/LoadingSpinner';
 
-export default function Page() {
+export default function AdminIndexPage() {
   const router = useRouter();
-  const { triggerEmailNotification } = useStore();
+
+  useEffect(() => {
+    router.replace('/admin/dashboard');
+  }, [router]);
 
   return (
-    <AdminPortal 
-      onExit={() => router.push('/')} 
-      onSendShippingEmail={(data) => triggerEmailNotification('shipping', data)} 
-    />
+    <div className="flex items-center justify-center min-h-[60vh]">
+      <LoadingSpinner size="lg" />
+    </div>
   );
 }

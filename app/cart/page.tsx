@@ -7,13 +7,9 @@ import { useStore } from '@/context/StoreContext';
 
 export default function Page() {
   const router = useRouter();
-  const { cart, updateCartQuantity, removeFromCart, session } = useStore();
+  const { cart, updateCartQuantity, removeFromCart } = useStore();
 
   const handleCheckout = () => {
-    if (!session.user) {
-      router.push('/auth?callbackUrl=/checkout');
-      return;
-    }
     router.push('/checkout');
   };
 

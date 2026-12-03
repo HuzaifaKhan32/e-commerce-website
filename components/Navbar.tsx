@@ -261,7 +261,7 @@ const Navbar: React.FC = () => {
 
               >
 
-                <FiHeart className={`text-2xl transition-all duration-300 ${wishlist.length > 0 ? 'text-primary fill-current' : ''}`} aria-hidden="true" />
+                <FiHeart className={`text-2xl transition-all duration-300 ${wishlist.length > 0 ? 'text-primary' : ''}`} aria-hidden="true" />
 
                 {wishlist.length > 0 && (
 
@@ -287,7 +287,7 @@ const Navbar: React.FC = () => {
 
               >
 
-                <FiShoppingBag className={`text-2xl transition-all duration-300 ${cart.length > 0 ? 'text-primary fill-current' : ''}`} aria-hidden="true" />
+                <FiShoppingBag className={`text-2xl transition-all duration-300 ${cart.length > 0 ? 'text-primary' : ''}`} aria-hidden="true" />
 
                 {cart.length > 0 && (
 
@@ -407,7 +407,7 @@ const Navbar: React.FC = () => {
 
               >
 
-                <FiHeart className={`text-2xl ${wishlist.length > 0 ? 'text-primary fill-current' : ''}`} />
+                <FiHeart className={`text-2xl ${wishlist.length > 0 ? 'text-primary' : ''}`} />
 
                 {wishlist.length > 0 && (
 
@@ -433,7 +433,7 @@ const Navbar: React.FC = () => {
 
               >
 
-                <FiShoppingBag className={`text-2xl ${cart.length > 0 ? 'text-primary fill-current' : ''}`} />
+                <FiShoppingBag className={`text-2xl ${cart.length > 0 ? 'text-primary' : ''}`} />
 
                 {cart.length > 0 && (
 

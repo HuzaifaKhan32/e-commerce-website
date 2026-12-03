@@ -97,6 +97,7 @@ const Footer: React.FC = () => {
             <ul className="space-y-4 text-sm text-ivory/80">
               {[
                 { name: 'Contact Us', href: '/contact' },
+                { name: 'Track Order', href: '/track-order' },
                 { name: 'Shipping & Returns', href: '/faq' },
                 { name: 'Care Instructions', href: '/faq' },
                 { name: 'FAQ', href: '/faq' },
@@ -136,28 +137,20 @@ const Footer: React.FC = () => {
         </div>
 
         <div className="border-t border-ivory/5 pt-10 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="text-ivory/30 text-[10px] tracking-[0.2em] uppercase">© 2024 Leather Land. Handcrafted Heritage.</p>
+          <p className="text-ivory/30 text-[10px] tracking-[0.2em] uppercase">© {new Date().getFullYear()} Leather Land. Handcrafted Heritage.</p>
           <div className="flex gap-10 text-ivory/30 text-[10px] tracking-[0.2em] uppercase">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                toast('Privacy Policy page coming soon!');
-              }}
+            <Link
+              href="/privacy-policy"
               className="hover:text-ivory transition-colors underline-offset-8 hover:underline"
             >
               Privacy Policy
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                toast('Terms & Conditions page coming soon!');
-              }}
+            </Link>
+            <Link
+              href="/terms"
               className="hover:text-ivory transition-colors underline-offset-8 hover:underline"
             >
-              Terms & Conditions
-            </button>
+              Terms &amp; Conditions
+            </Link>
           </div>
         </div>
       </div>

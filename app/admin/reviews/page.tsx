@@ -46,10 +46,10 @@ export default function AdminReviews() {
 
   const handleApprove = async (reviewId: string) => {
     try {
-      const res = await fetch('/api/reviews', {
+      const res = await fetch(`/api/reviews?id=${reviewId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: reviewId, approved: true }),
+        body: JSON.stringify({ status: 'approved' }),
       });
 
       if (res.ok) {

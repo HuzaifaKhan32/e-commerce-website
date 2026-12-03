@@ -29,10 +29,18 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId, product }) =
   const { session } = useStore();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [userReview, setUserReview] = useState<Review | null>(null);
-  const [newReview, setNewReview] = useState({ rating: 5, title: '', comment: '' });
+  const [newReview, setNewReview] = useState({
+    rating: 5,
+    title: '',
+    comment: '',
+    reviewerName: '',
+    reviewerEmail: '',
+    orderNumber: '',
+  });
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
     fetchReviews();
@@ -64,18 +72,15 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId, product }) =
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!session?.user?.id) {
-      setError('You must be logged in to submit a review');
-      return;
-    }
 
-    if (userReview) {
+    if (session?.user?.id && userReview) {
       setError('You have already submitted a review for this product');
       return;
     }
 
     setSubmitting(true);
     setError(null);
+    setSuccessMsg(null);
 
     try {
       const response = await fetch('/api/reviews', {
@@ -85,7 +90,14 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId, product }) =
           productId,
           rating: newReview.rating,
           title: newReview.title,
-          comment: newReview.comment
+          comment: newReview.comment,
+          ...(!session?.user?.id
+            ? {
+                reviewerName: newReview.reviewerName,
+                reviewerEmail: newReview.reviewerEmail,
+                orderNumber: newReview.orderNumber,
+              }
+            : {}),
         })
       });
 
@@ -95,7 +107,15 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId, product }) =
       }
 
       // Reset form and refetch reviews
-      setNewReview({ rating: 5, title: '', comment: '' });
+      setNewReview({
+        rating: 5,
+        title: '',
+        comment: '',
+        reviewerName: '',
+        reviewerEmail: '',
+        orderNumber: '',
+      });
+      setSuccessMsg('Thank you! Your review has been submitted and is pending approval.');
       fetchReviews();
     } catch (err: any) {
       setError(err.message || 'Error submitting review');
@@ -140,11 +160,59 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId, product }) =
         </div>
       )}
 
-      {/* Review submission form for logged-in users */}
-      {session?.user?.id && !userReview && (
+      {successMsg && (
+        <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800">
+          {successMsg}
+        </div>
+      )}
+
+      {/* Review submission form for signed-in users and verified guest buyers */}
+      {!userReview && (
         <div className="mb-16 p-8 bg-ivory rounded-2xl border border-secondary/10">
-          <h4 className="text-lg font-bold text-secondary mb-6">Write a Review</h4>
+          <h4 className="text-lg font-bold text-secondary mb-2">Write a Review</h4>
+          {!session?.user?.id && (
+            <p className="text-xs text-grey mb-6">
+              Ordered as a guest? Enter your order number and checkout email to verify your purchase.
+            </p>
+          )}
           <form onSubmit={handleSubmitReview}>
+            {!session?.user?.id && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div>
+                  <label className="block text-[10px] font-bold text-grey uppercase tracking-[0.2em] mb-2">Your Name</label>
+                  <input
+                    type="text"
+                    value={newReview.reviewerName}
+                    onChange={(e) => setNewReview({ ...newReview, reviewerName: e.target.value })}
+                    className="w-full p-3.5 rounded-xl border border-taupe/30 bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm"
+                    placeholder="Full name"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-grey uppercase tracking-[0.2em] mb-2">Checkout Email</label>
+                  <input
+                    type="email"
+                    value={newReview.reviewerEmail}
+                    onChange={(e) => setNewReview({ ...newReview, reviewerEmail: e.target.value })}
+                    className="w-full p-3.5 rounded-xl border border-taupe/30 bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm"
+                    placeholder="you@example.com"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-grey uppercase tracking-[0.2em] mb-2">Order Number</label>
+                  <input
+                    type="text"
+                    value={newReview.orderNumber}
+                    onChange={(e) => setNewReview({ ...newReview, orderNumber: e.target.value })}
+                    className="w-full p-3.5 rounded-xl border border-taupe/30 bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm"
+                    placeholder="e.g. LL-..."
+                    required
+                  />
+                </div>
+              </div>
+            )}
             <div className="mb-6">
               <label className="block text-[10px] font-bold text-grey uppercase tracking-[0.2em] mb-3">Your Rating</label>
               <div className="flex gap-1">

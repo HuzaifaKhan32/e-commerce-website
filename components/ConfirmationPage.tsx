@@ -1,12 +1,16 @@
 'use client';
 
 import React from 'react';
-import { FiCheckCircle, FiMail, FiTruck, FiArrowRight, FiFileText, FiDownload } from 'react-icons/fi';
+import Link from 'next/link';
+import { FiCheckCircle, FiMail, FiTruck, FiArrowRight, FiFileText, FiDownload, FiSearch } from 'react-icons/fi';
 import { CartItem } from '@/types';
 import { CheckoutInfo } from '@/context/StoreContext';
+import { calculateOrderSummary, formatPrice } from '@/utils/orderSummary';
 
 interface ConfirmationPageProps {
   order: {
+    orderId?: string;
+    orderNumber?: string;
     items: CartItem[];
     info: CheckoutInfo;
   };
@@ -14,7 +18,8 @@ interface ConfirmationPageProps {
 }
 
 const ConfirmationPage: React.FC<ConfirmationPageProps> = ({ order, onContinueShopping }) => {
-  const total = order.items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+  const summary = calculateOrderSummary(order.items);
+  const displayOrderNumber = order.orderNumber || (order.orderId ? `LL-${order.orderId.slice(0, 8).toUpperCase()}` : 'CONFIRMED');
 
   // Calculate estimated delivery dates (3-4 days from now)
   const today = new Date();
@@ -31,10 +36,11 @@ const ConfirmationPage: React.FC<ConfirmationPageProps> = ({ order, onContinueSh
     const invoiceContent = `
 LEATHER LAND - ORDER INVOICE
 ---------------------------------------
-Order Number: #890234-LAND
+Order Number: ${displayOrderNumber}
 Date: ${new Date().toLocaleDateString()}
 Customer: ${order.info.fullName}
 Email: ${order.info.email}
+Phone: ${order.info.phone}
 
 SHIPPING ADDRESS:
 ${order.info.fullName}
@@ -46,9 +52,11 @@ ORDER SUMMARY:
 ${order.items.map(item => `- ${item.name} (${item.color}): ${item.quantity} x $${item.price.toFixed(2)} = $${(item.price * item.quantity).toFixed(2)}`).join('\n')}
 
 ---------------------------------------
-SUBTOTAL: $${total.toFixed(2)}
+SUBTOTAL: ${formatPrice(summary.subtotal)}
 SHIPPING: FREE
-TOTAL AMOUNT: $${total.toFixed(2)} (USD)
+TAX: ${formatPrice(summary.tax)}
+TOTAL AMOUNT: ${formatPrice(summary.total)} (USD)
+PAYMENT METHOD: Cash on Delivery
 ---------------------------------------
 
 Thank you for your purchase from Leather Land.
@@ -90,7 +98,7 @@ Your order is currently being prepared for shipment.
         </div>
         <h1 className="font-serif text-5xl md:text-6xl text-secondary font-bold mb-6 tracking-tight">Order Confirmed!</h1>
         <p className="text-xl text-grey/80 mb-2 font-light">Thank you for your purchase, {order.info.fullName.split(' ')[0]}.</p>
-        <p className="text-xs text-taupe font-bold uppercase tracking-[0.3em] mb-10">Order #890234-LAND</p>
+        <p className="text-xs text-taupe font-bold uppercase tracking-[0.3em] mb-10">Order #{displayOrderNumber}</p>
         <div className="inline-flex items-center gap-3 px-6 py-3 bg-primary/10 rounded-full text-secondary text-sm font-bold border border-primary/20 shadow-sm">
           <FiMail className="text-primary text-lg" />
           <span>Confirmation sent to {order.info.email}</span>
@@ -147,12 +155,12 @@ Your order is currently being prepared for shipment.
               Continue Shopping <FiArrowRight className="group-hover:translate-x-1 transition-transform" />
             </button>
             <div className="flex gap-4">
-              <button 
-                onClick={handleViewDetails}
+              <Link
+                href={`/track-order?orderNumber=${encodeURIComponent(displayOrderNumber)}&email=${encodeURIComponent(order.info.email)}`}
                 className="flex-1 bg-white border border-taupe/30 hover:border-secondary text-secondary font-bold py-5 px-8 rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm hover:shadow-md uppercase tracking-widest text-xs"
               >
-                <FiFileText className="text-xl" /> View Details
-              </button>
+                <FiSearch className="text-xl" /> Track Order
+              </Link>
               <button 
                 onClick={handleDownloadPDF}
                 className="flex-1 bg-white border border-taupe/30 hover:border-secondary text-secondary font-bold py-5 px-8 rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm hover:shadow-md uppercase tracking-widest text-xs"
@@ -189,19 +197,23 @@ Your order is currently being prepared for shipment.
             <div className="space-y-3 py-6 border-t border-taupe/10 text-sm font-medium text-grey">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span className="text-secondary font-bold">${total.toFixed(2)}</span>
+                <span className="text-secondary font-bold">{formatPrice(summary.subtotal)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Shipping</span>
                 <span className="text-green-700 font-bold uppercase text-[10px] tracking-widest">Free</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Tax</span>
+                <span className="text-secondary font-bold">{formatPrice(summary.tax)}</span>
               </div>
             </div>
 
             <div className="pt-6 border-t border-taupe/10 mt-6 flex justify-between items-end">
               <span className="font-bold text-secondary text-lg">Total</span>
               <div className="flex flex-col items-end">
-                <span className="font-serif text-3xl font-bold text-primary">${total.toFixed(2)}</span>
-                <span className="text-[10px] font-bold text-taupe uppercase tracking-widest">USD</span>
+                <span className="font-serif text-3xl font-bold text-primary">{formatPrice(summary.total)}</span>
+                <span className="text-[10px] font-bold text-taupe uppercase tracking-widest">USD · Cash on Delivery</span>
               </div>
             </div>
           </div>

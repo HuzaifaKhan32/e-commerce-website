@@ -108,11 +108,24 @@ model CartItems {
 }
 
 model Orders {
-  id        String       @id @default(uuid())
-  userId    String?      @map("user_id") // Optional, in case you allow guest checkouts later
-  total     Decimal      @db.Decimal(10, 2)
-  status    String       @default("pending")
-  createdAt DateTime     @default(now()) @map("created_at")
+  id              String       @id @default(uuid())
+  orderNumber     String?      @unique @map("order_number")
+  userId          String?      @map("user_id")
+  customerName    String?      @map("customer_name")
+  customerEmail   String?      @map("customer_email")
+  customerPhone   String?      @map("customer_phone")
+  shippingAddress String?      @map("shipping_address")
+  city            String?      @map("city")
+  state           String?      @map("state")
+  postalCode      String?      @map("postal_code")
+  country         String?      @map("country")
+  paymentMethod   String       @default("cash_on_delivery") @map("payment_method")
+  subtotal        Decimal?     @db.Decimal(10, 2)
+  tax             Decimal?     @db.Decimal(10, 2)
+  shippingCost    Decimal      @default(0) @db.Decimal(10, 2) @map("shipping_cost")
+  total           Decimal      @db.Decimal(10, 2)
+  status          String       @default("pending")
+  createdAt       DateTime     @default(now()) @map("created_at")
 
   // Relations
   user      Users?       @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -124,6 +137,7 @@ model OrderItems {
   orderId   String   @map("order_id")
   productId String   @map("product_id")
   quantity  Int
+  color     String   @default("Espresso")
   price     Decimal  @db.Decimal(10, 2)
 
   // Relations
@@ -174,15 +188,29 @@ model Subscriptions {
 }
 
 model Review {
-  id        String   @id @default(uuid())
-  productId String   @map("product_id")
-  userId    String   @map("user_id")
-  rating    Int
-  title     String?
-  comment   String?
-  status    String   @default("pending")
-  createdAt DateTime @default(now()) @map("created_at")
+  id            String   @id @default(uuid())
+  productId     String   @map("product_id")
+  userId        String?  @map("user_id")
+  reviewerName  String?  @map("reviewer_name")
+  reviewerEmail String?  @map("reviewer_email")
+  orderNumber   String?  @map("order_number")
+  rating        Int
+  title         String?
+  comment       String?
+  status        String   @default("pending")
+  createdAt     DateTime @default(now()) @map("created_at")
 
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  user      Users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      Users?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ContactMessage {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("contact_messages")
 }

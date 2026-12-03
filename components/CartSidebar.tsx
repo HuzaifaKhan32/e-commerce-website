@@ -12,7 +12,7 @@ interface CartSidebarProps {
 }
 
 const CartSidebar: React.FC<CartSidebarProps> = ({ isOpen, onClose }) => {
-  const { cart, updateCartQuantity, removeFromCart, session } = useStore();
+  const { cart, updateCartQuantity, removeFromCart } = useStore();
   const sidebarRef = useRef<HTMLDivElement>(null);
   const summary = calculateOrderSummary(cart);
 
@@ -172,7 +172,7 @@ const CartSidebar: React.FC<CartSidebarProps> = ({ isOpen, onClose }) => {
                     View Bag
                   </button>
                 </Link>
-                <Link href={session.user ? '/checkout' : '/auth?callbackUrl=/checkout'} onClick={onClose}>
+                <Link href="/checkout" onClick={onClose}>
                   <button className="w-full h-12 bg-primary text-white rounded-xl font-bold text-[10px] uppercase tracking-[0.2em] shadow-lg hover:bg-secondary transition-all flex items-center justify-center gap-2">
                     Checkout <FiArrowRight />
                   </button>

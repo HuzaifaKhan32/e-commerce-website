@@ -109,11 +109,11 @@ const CheckoutPage: React.FC<CheckoutPageProps> = ({ items, onPlaceOrder }) => {
       {!session.user && (
         <div className="max-w-[800px] mx-auto mb-8 bg-ivory/60 border border-primary/20 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <p className="text-sm text-secondary font-medium">
-            Sign in to save your details and track your order. Your bag is reserved.
+            Checking out as a guest. Sign in is optional — sign in only if you want to use saved addresses or track orders in your dashboard.
           </p>
           <Link href="/auth?callbackUrl=/checkout">
-            <button className="px-6 py-3 bg-secondary text-white rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-primary transition-all">
-              Sign In
+            <button className="px-6 py-3 bg-secondary text-white rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-primary transition-all shrink-0">
+              Sign In (Optional)
             </button>
           </Link>
         </div>
