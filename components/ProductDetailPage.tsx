@@ -42,6 +42,15 @@ interface ProductDetailPageProps {
   isInCart: boolean;
 }
 
+const COLOR_OPTIONS = [
+  { name: 'Black', hex: '#1C1917' },
+  { name: 'Espresso', hex: '#3E2723' },
+  { name: 'Cognac', hex: '#9A5B25' },
+  { name: 'Oxblood', hex: '#5C1A1B' },
+  { name: 'Forest Green', hex: '#1E3A2F' },
+  { name: 'Navy Blue', hex: '#1B2A4A' },
+];
+
 const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   product,
   relatedProducts,
@@ -56,6 +65,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   isInCart
 }) => {
   const [quantity, setQuantity] = useState(1);
+  const [selectedColor, setSelectedColor] = useState('Black');
   const [mainImageIndex, setMainImageIndex] = useState(0);
   const [zoomPos, setZoomPos] = useState({ x: 0, y: 0 });
   const [isZoomed, setIsZoomed] = useState(false);
@@ -92,9 +102,12 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   useEffect(() => {
     setMainImageIndex(0);
     setQuantity(1);
+    const lowerName = product.name.toLowerCase();
+    const matched = COLOR_OPTIONS.find((c) => lowerName.includes(c.name.toLowerCase().split(' ')[0]));
+    setSelectedColor(matched ? matched.name : 'Black');
     setIsZoomed(false);
     setZoomPos({ x: 0, y: 0 });
-  }, [product.id]);
+  }, [product.id, product.name]);
 
   // Check if mobile
   const [isMobile, setIsMobile] = useState(false);
@@ -153,7 +166,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   };
 
   const handleAddToCart = () => {
-    onAddToCart(product, quantity, 'Standard'); // Pass default value since jackets don't have color variants
+    onAddToCart(product, quantity, selectedColor);
   };
 
   const handleCopyLink = () => {
@@ -419,7 +432,39 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             {product.description || "Premium leather jacket handcrafted with meticulous attention to detail. Features genuine leather construction, durable hardware, and timeless styling that improves with age."}
           </p>
 
-          {/* Remove Color Selection - not applicable for jackets with fixed colors */}
+          {/* Color Selection */}
+          <div className="mb-10">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[10px] font-bold text-grey uppercase tracking-[0.2em]">
+                Color: <span className="text-secondary">{selectedColor}</span>
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              {COLOR_OPTIONS.map((color) => {
+                const isSelected = selectedColor === color.name;
+                return (
+                  <button
+                    key={color.name}
+                    type="button"
+                    onClick={() => setSelectedColor(color.name)}
+                    title={color.name}
+                    aria-label={`Select color ${color.name}`}
+                    className={`flex items-center gap-2.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition-all ${
+                      isSelected
+                        ? 'border-primary bg-primary/5 text-secondary ring-2 ring-primary/20'
+                        : 'border-taupe/20 bg-white text-grey hover:border-primary/40'
+                    }`}
+                  >
+                    <span
+                      className="w-4 h-4 rounded-full border border-black/15 shrink-0"
+                      style={{ backgroundColor: color.hex }}
+                    />
+                    {color.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {/* Quantity and Actions */}
           <div className="flex flex-wrap gap-5 mb-12">
