@@ -109,9 +109,8 @@ export async function GET(req: Request) {
     console.error('Fetch orders database error:', err);
     const isProd = process.env.NODE_ENV === 'production';
     return NextResponse.json({
-      error: 'Database connection failed',
-      details: isProd ? 'Internal Server Error' : (err.message || 'Could not connect to local database.'),
-      code: 'CONNECTION_ERROR'
+      error: isProd ? 'Failed to fetch orders' : (err.message || 'Failed to fetch orders'),
+      code: err.code || 'ORDER_FETCH_ERROR'
     }, { status: 500 });
   }
 }
@@ -254,9 +253,9 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json({
-      error: 'Database connection failed',
-      details: isProd ? 'Internal Server Error' : (err.message || 'Could not connect to local database.'),
-      code: 'CONNECTION_ERROR'
+      error: isProd ? 'Failed to place order' : (err.message || 'Failed to place order'),
+      details: isProd ? undefined : err.message,
+      code: err.code || 'ORDER_CREATE_ERROR'
     }, { status: 500 });
   }
 }
