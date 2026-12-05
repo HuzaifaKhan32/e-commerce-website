@@ -131,7 +131,8 @@ export default function AdminOrders() {
             <thead className="bg-ivory/30 border-b border-taupe/20">
               <tr>
                 <th className="text-left px-6 py-4 text-xs font-bold text-taupe uppercase tracking-widest">Order #</th>
-                <th className="text-left px-6 py-4 text-xs font-bold text-taupe uppercase tracking-widest">Customer</th>
+                <th className="text-left px-6 py-4 text-xs font-bold text-taupe uppercase tracking-widest">Customer &amp; Contact</th>
+                <th className="text-left px-6 py-4 text-xs font-bold text-taupe uppercase tracking-widest">Shipping Address</th>
                 <th className="text-left px-6 py-4 text-xs font-bold text-taupe uppercase tracking-widest">Items</th>
                 <th className="text-left px-6 py-4 text-xs font-bold text-taupe uppercase tracking-widest">Total</th>
                 <th className="text-left px-6 py-4 text-xs font-bold text-taupe uppercase tracking-widest">Status</th>
@@ -157,9 +158,28 @@ export default function AdminOrders() {
                         )}
                       </td>
                       <td className="px-6 py-4">
-                        <div>
+                        <div className="space-y-0.5">
                           <p className="font-bold text-secondary">{displayName}</p>
                           <p className="text-xs text-grey">{displayEmail}</p>
+                          <p className="text-xs text-primary font-medium flex items-center gap-1">
+                            <FiPhone className="text-[11px] shrink-0" />
+                            {order.customer_phone || 'No phone provided'}
+                          </p>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 max-w-[240px]">
+                        <div className="text-xs text-secondary leading-relaxed">
+                          {order.shipping_address ? (
+                            <>
+                              <p className="font-medium">{order.shipping_address}</p>
+                              <p className="text-grey">
+                                {[order.city, order.state, order.postal_code].filter(Boolean).join(', ')}
+                                {order.country ? ` · ${order.country}` : ''}
+                              </p>
+                            </>
+                          ) : (
+                            <span className="text-taupe italic">No address recorded</span>
+                          )}
                         </div>
                       </td>
                       <td className="px-6 py-4 text-grey">{order.order_items.length} items</td>
@@ -198,7 +218,7 @@ export default function AdminOrders() {
 
                     {isExpanded && (
                       <tr className="bg-ivory/20">
-                        <td colSpan={7} className="px-6 py-6">
+                        <td colSpan={8} className="px-6 py-6">
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-2">
                               <h4 className="text-xs font-bold uppercase tracking-widest text-taupe flex items-center gap-2">

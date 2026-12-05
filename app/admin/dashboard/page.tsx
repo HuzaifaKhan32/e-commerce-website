@@ -26,6 +26,10 @@ interface AdminStats {
     order_number: string;
     customer_name: string;
     customer_email: string;
+    customer_phone?: string;
+    shipping_address?: string;
+    city?: string;
+    country?: string;
     total: number;
     status: string;
     item_count: number;
@@ -144,14 +148,22 @@ export default function AdminDashboard() {
           ) : (
             <div className="divide-y divide-taupe/10">
               {stats.recentOrders.map((order) => (
-                <div key={order.id} className="py-3.5 flex items-center justify-between gap-4">
-                  <div>
+                <div key={order.id} className="py-3.5 flex items-start justify-between gap-4">
+                  <div className="min-w-0">
                     <p className="font-mono text-xs font-bold text-secondary">{order.order_number}</p>
-                    <p className="text-sm text-grey">
+                    <p className="text-sm font-medium text-secondary">
                       {order.customer_name} · {order.item_count} {order.item_count === 1 ? 'item' : 'items'}
                     </p>
+                    <p className="text-xs text-grey truncate">
+                      {[order.customer_email, order.customer_phone].filter(Boolean).join(' · ')}
+                    </p>
+                    {(order.shipping_address || order.city) && (
+                      <p className="text-xs text-taupe truncate">
+                        {[order.shipping_address, order.city, order.country].filter(Boolean).join(', ')}
+                      </p>
+                    )}
                   </div>
-                  <div className="text-right">
+                  <div className="text-right shrink-0">
                     <p className="font-serif font-bold text-primary">{formatPrice(order.total)}</p>
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-grey">
                       <FiClock className="text-xs" /> {order.status}

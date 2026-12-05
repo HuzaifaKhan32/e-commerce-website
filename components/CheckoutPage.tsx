@@ -231,12 +231,12 @@ const CheckoutPage: React.FC<CheckoutPageProps> = ({ items, onPlaceOrder }) => {
                   />
                 </div>
                 <div className="flex flex-col gap-2">
-                  <label className="text-[10px] font-bold text-grey uppercase tracking-[0.2em]">Postal Code</label>
+                  <label className="text-[10px] font-bold text-grey uppercase tracking-[0.2em]">Postal Code (Optional)</label>
                   <input
-                    required
                     name="postalCode"
                     value={formData.postalCode}
                     onChange={handleChange}
+                    placeholder="Optional"
                     className="w-full rounded-xl border border-taupe/20 bg-ivory/20 px-5 py-4 text-secondary placeholder-taupe/50 focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none"
                   />
                 </div>

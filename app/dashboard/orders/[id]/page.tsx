@@ -66,7 +66,9 @@ export default function OrderDetailsPage() {
 
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-taupe/20 pb-6">
         <div className="flex flex-col gap-2">
-          <h1 className="text-secondary text-3xl md:text-4xl font-serif font-bold tracking-tight">Order #{order.id.slice(0, 8)}</h1>
+          <h1 className="text-secondary text-3xl md:text-4xl font-serif font-bold tracking-tight">
+            Order #{order.order_number || order.id.slice(0, 8)}
+          </h1>
           <div className="flex items-center gap-3 text-grey text-sm font-medium">
             <span>Placed on {new Date(order.created_at).toLocaleDateString()}</span>
             <span className="h-1 w-1 rounded-full bg-taupe/40"></span>
@@ -196,19 +198,38 @@ export default function OrderDetailsPage() {
         <div className="lg:col-span-1">
           <div className="flex flex-col gap-6">
             <div className="rounded-2xl border border-taupe/20 bg-white p-6 shadow-sm">
+              <h4 className="text-secondary font-serif font-bold mb-4 text-lg border-b border-background-light pb-3">Shipping &amp; Contact</h4>
+              <div className="space-y-2 text-sm text-grey">
+                <p className="font-bold text-secondary">{order.customer_name || order.users?.name || 'Customer'}</p>
+                {order.customer_email && <p>{order.customer_email}</p>}
+                {order.customer_phone && <p>{order.customer_phone}</p>}
+                {order.shipping_address && (
+                  <p className="pt-1 leading-relaxed">
+                    {order.shipping_address}<br />
+                    {[order.city, order.state, order.postal_code].filter(Boolean).join(', ')}
+                    {order.country ? ` · ${order.country}` : ''}
+                  </p>
+                )}
+                <p className="pt-2 text-xs uppercase tracking-widest text-taupe font-bold">
+                  Payment: Cash on Delivery
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-taupe/20 bg-white p-6 shadow-sm">
               <h4 className="text-secondary font-serif font-bold mb-6 text-lg border-b border-background-light pb-4">Order Summary</h4>
               <div className="flex flex-col gap-4 text-sm">
                 <div className="flex justify-between items-center text-grey font-medium">
                   <span>Subtotal</span>
-                  <span className="text-secondary font-bold">${parseFloat(order.total).toFixed(2)}</span>
+                  <span className="text-secondary font-bold">${parseFloat(order.subtotal ?? order.total).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between items-center text-grey font-medium">
                   <span>Shipping</span>
-                  <span className="text-secondary font-bold">$0.00</span>
+                  <span className="text-secondary font-bold">${parseFloat(order.shipping_cost ?? 0).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between items-center text-grey font-medium">
-                  <span>Tax (0%)</span>
-                  <span className="text-secondary font-bold">$0.00</span>
+                  <span>Tax</span>
+                  <span className="text-secondary font-bold">${parseFloat(order.tax ?? 0).toFixed(2)}</span>
                 </div>
                 <div className="my-2 border-t border-dashed border-taupe/20"></div>
                 <div className="flex justify-between items-end">
