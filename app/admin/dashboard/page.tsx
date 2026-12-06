@@ -148,9 +148,13 @@ export default function AdminDashboard() {
           ) : (
             <div className="divide-y divide-taupe/10">
               {stats.recentOrders.map((order) => (
-                <div key={order.id} className="py-3.5 flex items-start justify-between gap-4">
+                <Link
+                  key={order.id}
+                  href={`/admin/orders/${order.id}`}
+                  className="py-3.5 px-2 -mx-2 rounded-lg hover:bg-ivory/40 transition-colors flex items-start justify-between gap-4"
+                >
                   <div className="min-w-0">
-                    <p className="font-mono text-xs font-bold text-secondary">{order.order_number}</p>
+                    <p className="font-mono text-xs font-bold text-primary">{order.order_number}</p>
                     <p className="text-sm font-medium text-secondary">
                       {order.customer_name} · {order.item_count} {order.item_count === 1 ? 'item' : 'items'}
                     </p>
@@ -169,7 +173,7 @@ export default function AdminDashboard() {
                       <FiClock className="text-xs" /> {order.status}
                     </span>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           )}
