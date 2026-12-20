@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { validateString, sanitizeInput } from '@/utils/security';
+import { getPrimaryAndBackImages } from '@/utils/productImages';
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -55,6 +56,13 @@ export async function GET(req: Request) {
   try {
     const data = await prisma.product.findMany({
       where,
+      include: {
+        productImages: {
+          orderBy: {
+            sortOrder: 'asc'
+          }
+        }
+      },
       orderBy: {
         createdAt: 'desc'
       },
@@ -62,20 +70,29 @@ export async function GET(req: Request) {
       skip: Number(offset)
     });
 
-    // Map Prisma schema to match client expectations
-    const sanitizedData = data.map((p: any) => ({
-      id: p.id,
-      name: p.name,
-      price: parseFloat(p.price) || 0,
-      image_url: p.imag_url || '',
-      category: p.category,
-      description: p.description,
-      stock: p.stock,
-      rating: parseFloat(p.rating) || 0,
-      review_count: p.reviewCount || 0,
-      created_at: p.createdAt,
-      updated_at: p.updatedAt
-    }));
+    // Map Prisma schema to match client expectations with front-first primary image
+    const sanitizedData = data.map((p: any) => {
+      const { primaryImage, backImage, gallery } = getPrimaryAndBackImages(
+        p.imag_url,
+        p.productImages,
+        p.name
+      );
+      return {
+        id: p.id,
+        name: p.name,
+        price: parseFloat(p.price) || 0,
+        image_url: primaryImage,
+        back_image_url: backImage,
+        images: gallery.map((g) => g.image_url),
+        category: p.category,
+        description: p.description,
+        stock: p.stock,
+        rating: parseFloat(p.rating) || 0,
+        review_count: p.reviewCount || 0,
+        created_at: p.createdAt,
+        updated_at: p.updatedAt
+      };
+    });
 
     return NextResponse.json(sanitizedData);
   } catch (err: any) {

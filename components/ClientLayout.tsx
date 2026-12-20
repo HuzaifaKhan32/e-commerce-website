@@ -18,53 +18,64 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     <>
       <ScrollToTop />
       {!isAdmin && <Navbar />}
-      <main className="flex-grow">
+      <main className="flex-1 flex flex-col">
         {children}
       </main>
       {!isAdmin && <Footer />}
 
       {!isAdmin && <CartSidebar isOpen={cartDrawerOpen} onClose={closeCartDrawer} />}
 
-      {/* Maison Notification Preview Modal */}
+      {/* Order Notification Preview Modal */}
       {emailPreview && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-secondary/60 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-gutter-lg bg-brand-navy/60 backdrop-blur-sm animate-fade-in"
           aria-modal="true"
           role="dialog"
           aria-labelledby="email-preview-title"
         >
-          <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden animate-slide-in-right">
-            <div className="bg-secondary p-8 flex justify-between items-center text-white">
-              <div className="flex items-center gap-4">
-                <div className="size-12 bg-primary rounded-xl flex items-center justify-center text-secondary">
-                  <FiMail className="text-2xl" />
+          <div className="bg-light-surface w-full max-w-2xl rounded-lg shadow-2xl border border-light-outline-variant overflow-hidden animate-scale-in">
+            <div className="bg-brand-navy p-gutter-xl flex justify-between items-center text-on-brand-navy">
+              <div className="flex items-center gap-gutter-md">
+                <div className="w-10 h-10 bg-crimson-red rounded-md flex items-center justify-center text-on-crimson-red">
+                  <FiMail className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 id="email-preview-title" className="font-serif text-xl font-bold">Maison Mail</h3>
-                  <p className="text-xs text-ivory/60 uppercase tracking-widest">Notification Preview</p>
+                  <h3 id="email-preview-title" className="font-headline text-title-lg">
+                    Leather Land Mail
+                  </h3>
+                  <p className="font-label text-label-sm uppercase tracking-wider text-amber-gold">
+                    Notification Preview
+                  </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={closeEmailPreview}
                 className="p-2 hover:bg-white/10 rounded-full transition-colors"
                 aria-label="Close email preview"
               >
-                <FiX className="text-2xl" />
+                <FiX className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-10">
-              <div className="mb-6 pb-6 border-b border-taupe/20">
-                <p className="text-[10px] font-bold text-taupe uppercase tracking-widest mb-1">Subject</p>
-                <p className="text-lg font-bold text-secondary font-serif">{emailPreview.subject}</p>
+            <div className="p-gutter-2xl">
+              <div className="mb-gutter-lg pb-gutter-md border-b border-light-outline-variant">
+                <p className="font-label text-label-sm text-light-on-surface-variant uppercase mb-1">
+                  Subject
+                </p>
+                <p className="font-headline text-title-lg text-brand-navy">
+                  {emailPreview.subject}
+                </p>
               </div>
               <div
-                className="prose prose-sm max-w-none text-grey leading-relaxed whitespace-pre-line font-light"
+                className="font-body text-body-md text-light-on-surface leading-relaxed whitespace-pre-line"
                 aria-label="Email content"
               >
                 {emailPreview.body}
               </div>
-              <div className="mt-10 pt-8 border-t border-taupe/20 text-center">
-                <p className="text-[10px] text-taupe font-bold uppercase tracking-[0.2em]">Sent via Leather Land heritage system</p>
+              <div className="mt-gutter-xl pt-gutter-lg border-t border-light-outline-variant text-center">
+                <p className="font-label text-label-sm text-light-on-surface-variant uppercase">
+                  Sent via Leather Land Atelier
+                </p>
               </div>
             </div>
           </div>

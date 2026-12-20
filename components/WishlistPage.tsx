@@ -1,7 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { FiTrash2, FiShoppingBag, FiArrowLeft, FiX, FiStar, FiPlus, FiLoader } from 'react-icons/fi';
+'use client';
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { FiTrash2, FiPlus, FiLoader } from 'react-icons/fi';
 import { Product } from '@/types';
 import ProductCard from './ProductCard';
+import ProductUnavailableNotice from './ui/ProductUnavailableNotice';
 
 interface WishlistPageProps {
   wishlistIds: string[];
@@ -20,84 +23,108 @@ const WishlistPage: React.FC<WishlistPageProps> = ({
   onContinueShopping,
   onClearAll,
   onProductClick,
-  isProductInCart
+  isProductInCart,
 }) => {
   const [items, setItems] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  useEffect(() => {
-    const fetchWishlistProducts = async () => {
-      if (wishlistIds.length === 0) {
-        setItems([]);
-        setIsLoading(false);
-        return;
-      }
+  const fetchWishlistProducts = useCallback(async () => {
+    if (wishlistIds.length === 0) {
+      setItems([]);
+      setLoadFailed(false);
+      setIsLoading(false);
+      return;
+    }
 
-      setIsLoading(true);
-      try {
-        const res = await fetch('/api/products');
-        if (res.ok) {
-          const allProductsData = await res.json();
-          const mapped: Product[] = allProductsData.map((p: any) => ({
-            id: p.id,
-            name: p.name,
-            price: parseFloat(p.price) || 0,
-            rating: p.rating || 5,
-            reviewCount: p.review_count || 0,
-            imageUrl: p.image_url || '',
-            category: p.category || 'Leather Goods'
-          }));
-          
-          const filtered = mapped.filter(p => wishlistIds.includes(p.id));
-          setItems(filtered);
-        }
-      } catch (e) {
-        console.error("Failed to fetch wishlist products", e);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchWishlistProducts();
+    setIsLoading(true);
+    setLoadFailed(false);
+    try {
+      const res = await fetch('/api/products?limit=100');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const allProductsData = await res.json();
+      const mapped: Product[] = (Array.isArray(allProductsData) ? allProductsData : []).map(
+        (p: any) => ({
+          id: p.id,
+          name: p.name,
+          price: parseFloat(p.price) || 0,
+          rating: parseFloat(p.rating) || 5,
+          reviewCount: p.review_count || 0,
+          imageUrl: p.image_url || '',
+          backImageUrl: p.back_image_url || undefined,
+          category: p.category || 'Jackets',
+          stock: p.stock ?? 0,
+        })
+      );
+      setItems(mapped.filter((p) => wishlistIds.includes(p.id)));
+    } catch (e) {
+      console.error('Wishlist products temporarily unavailable:', e);
+      setItems([]);
+      setLoadFailed(true);
+    } finally {
+      setIsLoading(false);
+    }
   }, [wishlistIds]);
 
+  useEffect(() => {
+    fetchWishlistProducts();
+  }, [fetchWishlistProducts]);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 animate-fade-in">
-      <div className="mb-12 flex flex-wrap items-end justify-between gap-4 border-b border-taupe/30 pb-8">
+    <div className="max-w-screen-xl w-full mx-auto px-gutter-xl py-section-md animate-fade-in">
+      <div className="mb-gutter-xl flex flex-wrap items-end justify-between gap-gutter-md border-b border-light-outline-variant pb-gutter-lg">
         <div>
-          <h1 className="font-serif text-4xl font-bold text-secondary">My Wishlist</h1>
-          <p className="mt-2 text-sm text-grey font-medium tracking-wide">{items.length} items saved</p>
+          <span className="font-label text-label-sm text-crimson-red uppercase tracking-[0.18em]">
+            SAVED ITEMS
+          </span>
+          <h1 className="font-headline text-headline-lg text-brand-navy mt-1">My Wishlist</h1>
+          <p className="mt-1 font-body text-body-sm text-light-on-surface-variant tabular-nums">
+            {items.length} {items.length === 1 ? 'item' : 'items'} saved
+          </p>
         </div>
         {items.length > 0 && (
-          <button 
+          <button
+            type="button"
             onClick={onClearAll}
-            className="group flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-bold text-secondary shadow-sm ring-1 ring-taupe/30 hover:bg-red-50 hover:text-red-600 transition-all active:scale-95"
+            className="inline-flex items-center gap-gutter-xs rounded-xs border border-light-outline-variant bg-light-surface px-gutter-lg py-gutter-sm font-label text-label-md text-light-on-surface hover:border-crimson-red hover:text-crimson-red transition-colors"
           >
-            <FiTrash2 className="text-lg" /> Clear All
+            <FiTrash2 className="w-4 h-4" /> Clear All
           </button>
         )}
       </div>
 
       {isLoading ? (
-        <div className="py-20 text-center">
-          <FiLoader className="animate-spin text-4xl text-primary mx-auto" />
+        <div className="py-section-lg text-center">
+          <FiLoader className="animate-spin w-8 h-8 text-brand-navy mx-auto" />
         </div>
+      ) : loadFailed ? (
+        <ProductUnavailableNotice
+          title="No Products Found"
+          message="We are currently unable to load your saved items. Our technical team is working on it — please check back shortly."
+          onRetry={fetchWishlistProducts}
+          showHomeLink
+        />
       ) : items.length === 0 ? (
-        <div className="py-32 text-center">
-          <div className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-ivory mb-6">
-            <FiPlus className="text-3xl text-taupe" />
+        <div className="py-section-lg text-center bg-light-surface-container-low rounded-md border border-light-outline-variant px-gutter-xl">
+          <div className="inline-flex w-16 h-16 items-center justify-center rounded-full bg-light-surface border border-light-outline-variant mb-gutter-md">
+            <FiPlus className="w-6 h-6 text-brand-navy" />
           </div>
-          <h3 className="text-2xl font-serif font-bold text-secondary mb-4">Your wishlist is empty</h3>
-          <p className="text-grey mb-10 max-w-sm mx-auto">Discover our latest handcrafted collections and save your favorites here.</p>
-          <button 
+          <h2 className="font-headline text-headline-sm text-brand-navy mb-2">
+            Your wishlist is empty
+          </h2>
+          <p className="font-body text-body-md text-light-on-surface-variant mb-gutter-lg max-w-sm mx-auto">
+            Save your favorite Leather Land pieces here to revisit them anytime.
+          </p>
+          <button
+            type="button"
             onClick={onContinueShopping}
-            className="bg-secondary text-white px-10 py-4 rounded-lg font-bold hover:bg-primary transition-all shadow-lg active:scale-95"
+            className="bg-crimson-red text-on-crimson-red px-gutter-2xl py-gutter-md rounded-xs font-label text-label-lg uppercase tracking-wider hover:bg-brand-navy transition-colors"
           >
             Continue Shopping
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-gutter-xl items-stretch">
           {items.map((product) => (
             <ProductCard
               key={product.id}
@@ -110,13 +137,19 @@ const WishlistPage: React.FC<WishlistPageProps> = ({
             />
           ))}
 
-          <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-taupe/30 p-10 text-center hover:border-primary hover:bg-white/50 transition-all cursor-pointer group h-full" onClick={onContinueShopping}>
-            <div className="mb-6 h-16 w-16 flex items-center justify-center rounded-full bg-ivory text-taupe group-hover:bg-primary group-hover:text-white transition-all">
-              <FiPlus className="text-4xl" />
+          <button
+            type="button"
+            onClick={onContinueShopping}
+            className="flex flex-col items-center justify-center rounded-md border-2 border-dashed border-light-outline-variant p-gutter-xl text-center hover:border-brand-navy hover:bg-light-surface-container-low transition-colors gap-gutter-sm min-h-[280px]"
+          >
+            <div className="w-12 h-12 flex items-center justify-center rounded-full bg-light-surface-container-low text-brand-navy">
+              <FiPlus className="w-6 h-6" />
             </div>
-            <h3 className="font-serif text-xl font-bold text-secondary mb-2">Add More</h3>
-            <p className="text-sm text-grey/60">Continue browsing our collections</p>
-          </div>
+            <span className="font-headline text-title-md text-brand-navy">Add More</span>
+            <span className="font-body text-body-sm text-light-on-surface-variant">
+              Continue browsing outerwear
+            </span>
+          </button>
         </div>
       )}
     </div>

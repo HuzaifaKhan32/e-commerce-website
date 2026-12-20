@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { FiAlertCircle, FiRefreshCw } from 'react-icons/fi';
+import { FiPackage, FiRefreshCw } from 'react-icons/fi';
 
 export default function Error({
   error,
@@ -16,25 +16,28 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="min-h-[65vh] flex items-center justify-center px-4 py-20">
-      <div className="max-w-md w-full bg-white rounded-3xl p-10 text-center shadow-soft border border-taupe/10 animate-fade-in">
-        <div className="size-16 bg-red-50 rounded-2xl flex items-center justify-center text-red-600 mx-auto mb-6">
-          <FiAlertCircle className="text-3xl" />
+    <div className="min-h-[65vh] flex items-center justify-center px-gutter-xl py-section-lg">
+      <div className="max-w-md w-full bg-light-surface-container-low rounded-md p-gutter-2xl text-center border border-light-outline-variant flex flex-col items-center gap-gutter-md animate-fade-in">
+        <div className="w-14 h-14 bg-brand-navy text-amber-gold rounded-full flex items-center justify-center">
+          <FiPackage className="w-6 h-6" aria-hidden="true" />
         </div>
-        <h1 className="font-serif text-3xl font-bold text-secondary mb-4">Something Went Wrong</h1>
-        <p className="text-grey text-sm leading-relaxed mb-8">
-          We encountered an unexpected issue while loading this page. Please try again or return home.
+        <h1 className="font-headline text-headline-sm text-brand-navy">
+          No Products Found
+        </h1>
+        <p className="font-body text-body-md text-light-on-surface-variant">
+          We&apos;re experiencing a temporary issue loading this page. Our technical team is working on it — please check back shortly.
         </p>
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row gap-gutter-sm w-full mt-gutter-xs">
           <button
+            type="button"
             onClick={() => reset()}
-            className="flex-1 bg-primary hover:bg-secondary text-white font-bold py-3.5 px-6 rounded-xl transition-all text-xs uppercase tracking-widest flex items-center justify-center gap-2"
+            className="flex-1 bg-brand-navy hover:bg-crimson-red text-on-brand-navy font-label text-label-md uppercase tracking-wider py-gutter-md px-gutter-lg rounded-xs transition-colors inline-flex items-center justify-center gap-gutter-xs"
           >
-            <FiRefreshCw /> Try Again
+            <FiRefreshCw className="w-4 h-4" /> Try Again
           </button>
           <Link
             href="/"
-            className="flex-1 bg-white border border-taupe/30 hover:border-secondary text-secondary font-bold py-3.5 px-6 rounded-xl transition-all text-xs uppercase tracking-widest flex items-center justify-center"
+            className="flex-1 bg-light-surface border border-light-outline-variant hover:border-brand-navy text-brand-navy font-label text-label-md uppercase tracking-wider py-gutter-md px-gutter-lg rounded-xs transition-colors inline-flex items-center justify-center"
           >
             Return Home
           </Link>

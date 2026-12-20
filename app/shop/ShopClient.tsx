@@ -1,65 +1,59 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ShopPage from '@/components/ShopPage';
+import ProductSkeleton from '@/components/ProductSkeleton';
 import { useStore } from '@/context/StoreContext';
 import { Product } from '@/types';
-import { FiLoader } from 'react-icons/fi';
 
 export default function ShopClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const categoryParam = searchParams.get('category');
-  
+  const categoryParam = searchParams.get('category') || '';
+
   const { toggleCart, toggleWishlist, wishlist, isProductInCart, addToRecentlyViewed } = useStore();
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const fetchProducts = useCallback(async () => {
+    setIsLoading(true);
+    setLoadFailed(false);
+    try {
+      const response = await fetch('/api/products?limit=100');
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const data = await response.json();
+
+      const mappedProducts: Product[] = (Array.isArray(data) ? data : []).map((p: any) => ({
+        id: p.id,
+        name: p.name,
+        price: parseFloat(p.price) || 0,
+        rating: parseFloat(p.rating) || 5,
+        reviewCount: p.review_count || 0,
+        imageUrl: p.image_url || '',
+        backImageUrl: p.back_image_url || undefined,
+        images: Array.isArray(p.images) ? p.images : undefined,
+        category: p.category || 'Jackets',
+        description: p.description || '',
+        stock: p.stock ?? 0,
+      }));
+
+      setProducts(mappedProducts);
+    } catch (err) {
+      console.error('Shop catalog temporarily unavailable:', err);
+      setProducts([]);
+      setLoadFailed(true);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const url = categoryParam 
-          ? `/api/products?category=${encodeURIComponent(categoryParam)}`
-          : '/api/products';
-          
-        const response = await fetch(url);
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(`${response.status}: ${errorData.error || 'Failed to fetch products'}`);
-        }
-        const data = await response.json();
-        
-        const mappedProducts: Product[] = data.map((p: any) => ({
-          id: p.id,
-          name: p.name,
-          price: p.price,
-          rating: p.rating || 5,
-          reviewCount: p.review_count || 0,
-          imageUrl: p.image_url || '',
-          category: p.category || 'Leather Goods',
-          description: p.description || ''
-        }));
-        
-        setProducts(mappedProducts);
-
-        // Log if no products found
-        if (data.length === 0) {
-          console.warn('No products found in database.');
-        }
-      } catch (err: any) {
-        console.error('Detailed error fetching products:', err);
-        setError(`Error fetching products: ${err.message || 'Unknown error'}`);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     fetchProducts();
-  }, [categoryParam]);
+  }, [fetchProducts]);
 
   const handleProductClick = (product: Product) => {
     addToRecentlyViewed(product.id);
@@ -68,24 +62,15 @@ export default function ShopClient() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-[60vh]">
-        <FiLoader className="animate-spin text-6xl text-primary" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="flex justify-center items-center min-h-[60vh]">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-secondary mb-4">Error Loading Products</h2>
-          <p className="text-grey mb-6">{error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="bg-secondary text-white px-6 py-3 rounded-lg font-bold hover:bg-primary transition-all shadow-lg"
-          >
-            Retry
-          </button>
+      <div className="max-w-screen-xl w-full mx-auto px-gutter-xl py-section-md">
+        <div className="h-10 w-64 rounded-xs bg-light-surface-container-high animate-pulse mb-gutter-xl" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-2xl">
+          <div className="hidden lg:block lg:col-span-3 h-96 rounded-md bg-light-surface-container-low animate-pulse" />
+          <div className="lg:col-span-9 grid grid-cols-2 md:grid-cols-3 gap-gutter-xl">
+            {[...Array(6)].map((_, i) => (
+              <ProductSkeleton key={i} />
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -94,6 +79,9 @@ export default function ShopClient() {
   return (
     <ShopPage
       products={products}
+      initialCategory={categoryParam}
+      loadFailed={loadFailed}
+      onRetry={fetchProducts}
       onProductClick={handleProductClick}
       onAddToCart={toggleCart}
       onToggleWishlist={toggleWishlist}

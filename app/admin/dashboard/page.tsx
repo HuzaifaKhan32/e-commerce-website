@@ -2,16 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  FiShoppingBag,
-  FiPackage,
-  FiDollarSign,
-  FiUsers,
-  FiAlertTriangle,
-  FiArrowRight,
-  FiClock,
-  FiLoader,
-} from 'react-icons/fi';
+import { FiLoader, FiAlertTriangle } from 'react-icons/fi';
 import { formatPrice } from '@/utils/orderSummary';
 
 interface AdminStats {
@@ -37,6 +28,21 @@ interface AdminStats {
   }[];
 }
 
+function getStatusBadgeClass(status: string): string {
+  switch (status.toLowerCase()) {
+    case 'delivered':
+      return 'bg-forest-green text-on-forest-green';
+    case 'shipped':
+      return 'bg-brand-navy text-on-brand-navy';
+    case 'processing':
+      return 'bg-amber-gold text-on-amber-gold';
+    case 'cancelled':
+      return 'bg-crimson-red text-on-crimson-red';
+    default:
+      return 'bg-light-surface-container-high text-light-on-surface';
+  }
+}
+
 export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -56,161 +62,216 @@ export default function AdminDashboard() {
   if (isLoading) {
     return (
       <div className="flex justify-center items-center min-h-[50vh]">
-        <FiLoader className="animate-spin text-4xl text-primary" />
+        <FiLoader className="animate-spin w-8 h-8 text-brand-navy" />
       </div>
     );
   }
 
   if (error || !stats) {
     return (
-      <div className="p-8">
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-6 text-sm">
-          {error || 'Unable to load statistics.'}
-        </div>
+      <div className="bg-light-surface border border-crimson-red rounded-md p-gutter-xl font-body text-body-md text-crimson-red">
+        {error || 'Unable to load statistics.'}
       </div>
     );
   }
 
+  const avgOrderValue = stats.totalOrders > 0 ? stats.totalRevenue / stats.totalOrders : 0;
+
   return (
-    <div className="p-6 lg:p-8 space-y-8 animate-fade-in">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-secondary font-serif mb-1">Admin Dashboard</h1>
-          <p className="text-grey text-sm">Live overview of Leather Land store performance.</p>
-        </div>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-taupe/20 bg-white text-secondary text-xs font-bold uppercase tracking-widest hover:border-primary hover:text-primary transition-colors w-fit"
-        >
-          View Storefront <FiArrowRight />
-        </Link>
+    <div className="flex flex-col gap-gutter-2xl animate-fade-in">
+      <div className="flex flex-col gap-gutter-xs">
+        <h1 className="font-headline text-headline-md text-brand-navy">
+          Store Performance Overview
+        </h1>
+        <p className="font-body text-body-sm text-light-on-surface-variant">
+          Live store performance, recent order queue, and inventory alerts.
+        </p>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-white rounded-xl p-6 shadow-soft border border-taupe/10">
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3 bg-primary/10 rounded-lg">
-              <FiShoppingBag className="text-2xl text-primary" />
-            </div>
-            {stats.pendingOrders > 0 && (
-              <span className="text-[10px] font-bold uppercase tracking-widest bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">
-                {stats.pendingOrders} pending
-              </span>
-            )}
-          </div>
-          <h3 className="text-2xl font-bold text-secondary font-serif mb-1">{stats.totalOrders}</h3>
-          <p className="text-sm text-grey">Total Orders</p>
-        </div>
+      {/* 4 KPI METRIC CARDS */}
+      <section
+        aria-label="Key Performance Metrics"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch"
+      >
+        <article className="bg-light-surface border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-light-on-surface-variant uppercase">
+            Total Revenue
+          </span>
+          <span className="font-headline text-headline-md text-brand-navy tabular-nums">
+            {formatPrice(stats.totalRevenue)}
+          </span>
+          <span className="font-body text-body-sm text-forest-green">
+            All completed &amp; active orders
+          </span>
+        </article>
 
-        <div className="bg-white rounded-xl p-6 shadow-soft border border-taupe/10">
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3 bg-secondary/10 rounded-lg">
-              <FiPackage className="text-2xl text-secondary" />
-            </div>
-          </div>
-          <h3 className="text-2xl font-bold text-secondary font-serif mb-1">{stats.totalProducts}</h3>
-          <p className="text-sm text-grey">Total Products</p>
-        </div>
+        <article className="bg-light-surface border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-light-on-surface-variant uppercase">
+            Total Orders
+          </span>
+          <span className="font-headline text-headline-md text-brand-navy tabular-nums">
+            {stats.totalOrders}
+          </span>
+          <span className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+            {stats.pendingOrders} pending fulfillment
+          </span>
+        </article>
 
-        <div className="bg-white rounded-xl p-6 shadow-soft border border-taupe/10">
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3 bg-green-100 rounded-lg">
-              <FiDollarSign className="text-2xl text-green-600" />
-            </div>
-          </div>
-          <h3 className="text-2xl font-bold text-secondary font-serif mb-1">{formatPrice(stats.totalRevenue)}</h3>
-          <p className="text-sm text-grey">Total Revenue</p>
-        </div>
+        <article className="bg-light-surface border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-light-on-surface-variant uppercase">
+            Active Products
+          </span>
+          <span className="font-headline text-headline-md text-brand-navy tabular-nums">
+            {stats.totalProducts}
+          </span>
+          <span className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+            {stats.lowStockProducts.length} low-stock alerts
+          </span>
+        </article>
 
-        <div className="bg-white rounded-xl p-6 shadow-soft border border-taupe/10">
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3 bg-blue-100 rounded-lg">
-              <FiUsers className="text-2xl text-blue-600" />
-            </div>
-          </div>
-          <h3 className="text-2xl font-bold text-secondary font-serif mb-1">{stats.totalUsers}</h3>
-          <p className="text-sm text-grey">Registered Users</p>
-        </div>
-      </div>
+        <article className="bg-light-surface border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-xs">
+          <span className="font-label text-label-sm text-light-on-surface-variant uppercase">
+            Avg. Order Value
+          </span>
+          <span className="font-headline text-headline-md text-brand-navy tabular-nums">
+            {formatPrice(avgOrderValue)}
+          </span>
+          <span className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+            {stats.totalUsers} registered users
+          </span>
+        </article>
+      </section>
 
-      {/* Recent Orders + Low Stock */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2 bg-white rounded-xl p-6 shadow-soft border border-taupe/10">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-bold text-secondary font-serif">Recent Orders</h2>
-            <Link href="/admin/orders" className="text-xs font-bold uppercase tracking-widest text-primary hover:text-secondary">
-              View All →
+      {/* RECENT ORDERS TABLE & LOW STOCK ALERTS */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+        {/* Orders Table (8 cols) */}
+        <div className="lg:col-span-8 bg-light-surface border border-light-outline-variant rounded-md overflow-hidden">
+          <div className="px-gutter-xl py-gutter-lg border-b border-light-outline-variant flex items-center justify-between">
+            <h2 className="font-headline text-title-lg text-brand-navy">Recent Orders</h2>
+            <Link
+              href="/admin/orders"
+              className="font-label text-label-sm text-crimson-red uppercase hover:underline"
+            >
+              View All
             </Link>
           </div>
+
           {stats.recentOrders.length === 0 ? (
-            <p className="text-sm text-grey py-8 text-center">No orders placed yet.</p>
+            <p className="font-body text-body-sm text-light-on-surface-variant p-gutter-2xl text-center">
+              No orders placed yet.
+            </p>
           ) : (
-            <div className="divide-y divide-taupe/10">
-              {stats.recentOrders.map((order) => (
-                <Link
-                  key={order.id}
-                  href={`/admin/orders/${order.id}`}
-                  className="py-3.5 px-2 -mx-2 rounded-lg hover:bg-ivory/40 transition-colors flex items-start justify-between gap-4"
-                >
-                  <div className="min-w-0">
-                    <p className="font-mono text-xs font-bold text-primary">{order.order_number}</p>
-                    <p className="text-sm font-medium text-secondary">
-                      {order.customer_name} · {order.item_count} {order.item_count === 1 ? 'item' : 'items'}
-                    </p>
-                    <p className="text-xs text-grey truncate">
-                      {[order.customer_email, order.customer_phone].filter(Boolean).join(' · ')}
-                    </p>
-                    {(order.shipping_address || order.city) && (
-                      <p className="text-xs text-taupe truncate">
-                        {[order.shipping_address, order.city, order.country].filter(Boolean).join(', ')}
-                      </p>
-                    )}
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="font-serif font-bold text-primary">{formatPrice(order.total)}</p>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-grey">
-                      <FiClock className="text-xs" /> {order.status}
-                    </span>
-                  </div>
-                </Link>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-light-surface-container-low border-b border-light-outline-variant">
+                    <th className="px-gutter-xl py-gutter-md font-label text-label-sm text-light-on-surface-variant uppercase">
+                      Order
+                    </th>
+                    <th className="px-gutter-md py-gutter-md font-label text-label-sm text-light-on-surface-variant uppercase">
+                      Customer
+                    </th>
+                    <th className="px-gutter-md py-gutter-md font-label text-label-sm text-light-on-surface-variant uppercase">
+                      Items
+                    </th>
+                    <th className="px-gutter-md py-gutter-md font-label text-label-sm text-light-on-surface-variant uppercase">
+                      Status
+                    </th>
+                    <th className="px-gutter-xl py-gutter-md font-label text-label-sm text-light-on-surface-variant uppercase text-right">
+                      Total
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-light-outline-variant">
+                  {stats.recentOrders.map((order) => (
+                    <tr
+                      key={order.id}
+                      className="hover:bg-light-surface-container-low/60 transition-colors"
+                    >
+                      <td className="px-gutter-xl py-gutter-md">
+                        <Link
+                          href={`/admin/orders/${order.id}`}
+                          className="font-label text-label-md text-brand-navy tabular-nums hover:text-crimson-red"
+                        >
+                          {order.order_number}
+                        </Link>
+                      </td>
+                      <td className="px-gutter-md py-gutter-md font-body text-body-sm text-light-on-surface">
+                        <div>{order.customer_name}</div>
+                        <div className="text-light-on-surface-variant text-[11px] truncate max-w-[180px]">
+                          {order.customer_email}
+                        </div>
+                      </td>
+                      <td className="px-gutter-md py-gutter-md font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                        {order.item_count} {order.item_count === 1 ? 'item' : 'items'}
+                      </td>
+                      <td className="px-gutter-md py-gutter-md">
+                        <span
+                          className={`inline-flex px-gutter-sm py-gutter-xs rounded-xs font-label text-label-sm uppercase ${getStatusBadgeClass(order.status)}`}
+                        >
+                          {order.status}
+                        </span>
+                      </td>
+                      <td className="px-gutter-xl py-gutter-md font-title text-title-sm text-light-on-surface text-right tabular-nums">
+                        {formatPrice(order.total)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
 
-        <div className="bg-white rounded-xl p-6 shadow-soft border border-taupe/10">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-bold text-secondary font-serif flex items-center gap-2">
-              <FiAlertTriangle className="text-amber-500" /> Low Stock Alerts
+        {/* Low Stock Card (4 cols) */}
+        <div className="lg:col-span-4 bg-light-surface border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+          <div className="flex items-center justify-between">
+            <h2 className="font-headline text-title-lg text-brand-navy flex items-center gap-gutter-xs">
+              <FiAlertTriangle className="w-4 h-4 text-crimson-red" aria-hidden="true" />
+              Low Stock Alerts
             </h2>
-            <Link href="/admin/products" className="text-xs font-bold uppercase tracking-widest text-primary hover:text-secondary">
-              Manage →
+            <Link
+              href="/admin/products"
+              className="font-label text-label-sm text-brand-navy uppercase hover:underline"
+            >
+              Manage
             </Link>
           </div>
+
           {stats.lowStockProducts.length === 0 ? (
-            <p className="text-sm text-grey py-8 text-center">All products are well stocked.</p>
+            <p className="font-body text-body-sm text-light-on-surface-variant py-gutter-lg text-center">
+              All products are well stocked.
+            </p>
           ) : (
-            <div className="space-y-3">
+            <div className="flex flex-col gap-gutter-md">
               {stats.lowStockProducts.map((p) => (
-                <div key={p.id} className="flex items-center justify-between p-3 rounded-lg bg-ivory/40 border border-taupe/10">
-                  <div className="min-w-0 pr-2">
-                    <p className="text-sm font-bold text-secondary truncate">{p.name}</p>
-                    <p className="text-xs text-grey">{p.category}</p>
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between gap-gutter-md pb-gutter-sm border-b border-light-outline-variant last:border-b-0 last:pb-0"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-title text-title-sm text-light-on-surface truncate">
+                      {p.name}
+                    </p>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      {p.category}
+                    </p>
                   </div>
                   <span
-                    className={`px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ${
-                      p.stock === 0 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'
+                    className={`px-gutter-sm py-gutter-xs rounded-xs font-label text-label-sm uppercase shrink-0 tabular-nums ${
+                      p.stock === 0
+                        ? 'bg-crimson-red text-on-crimson-red'
+                        : 'bg-amber-gold text-on-amber-gold'
                     }`}
                   >
-                    {p.stock === 0 ? 'Out of stock' : `${p.stock} left`}
+                    {p.stock === 0 ? 'OUT' : `${p.stock} LEFT`}
                   </span>
                 </div>
               ))}
             </div>
           )}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

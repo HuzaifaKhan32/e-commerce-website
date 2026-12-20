@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { FiCheckCircle, FiMail, FiTruck, FiArrowRight, FiFileText, FiDownload, FiSearch } from 'react-icons/fi';
 import { CartItem } from '@/types';
 import { CheckoutInfo } from '@/context/StoreContext';
@@ -19,20 +20,18 @@ interface ConfirmationPageProps {
 
 const ConfirmationPage: React.FC<ConfirmationPageProps> = ({ order, onContinueShopping }) => {
   const summary = calculateOrderSummary(order.items);
-  const displayOrderNumber = order.orderNumber || (order.orderId ? `LL-${order.orderId.slice(0, 8).toUpperCase()}` : 'CONFIRMED');
+  const displayOrderNumber =
+    order.orderNumber || (order.orderId ? `LL-${order.orderId.slice(0, 8).toUpperCase()}` : 'CONFIRMED');
 
-  // Calculate estimated delivery dates (3-4 days from now)
   const today = new Date();
   const startDeliveryDate = new Date(today);
   startDeliveryDate.setDate(today.getDate() + 3);
   const endDeliveryDate = new Date(today);
   endDeliveryDate.setDate(today.getDate() + 4);
-
   const options: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
-  const estimatedDeliveryRange = `${startDeliveryDate.toLocaleDateString('en-US', options)} - ${endDeliveryDate.toLocaleDateString('en-US', options)}`;
+  const estimatedDeliveryRange = `${startDeliveryDate.toLocaleDateString('en-US', options)} – ${endDeliveryDate.toLocaleDateString('en-US', options)}`;
 
-  const handleDownloadPDF = () => {
-    // Creating a text-based invoice as a reliable download action
+  const handleDownloadInvoice = () => {
     const invoiceContent = `
 LEATHER LAND - ORDER INVOICE
 ---------------------------------------
@@ -49,7 +48,7 @@ ${order.info.city}, ${order.info.state} ${order.info.postalCode}
 ${order.info.country}
 
 ORDER SUMMARY:
-${order.items.map(item => `- ${item.name} (${item.color}): ${item.quantity} x $${item.price.toFixed(2)} = $${(item.price * item.quantity).toFixed(2)}`).join('\n')}
+${order.items.map((item) => `- ${item.name} (${item.color}): ${item.quantity} x $${item.price.toFixed(2)} = $${(item.price * item.quantity).toFixed(2)}`).join('\n')}
 
 ---------------------------------------
 SUBTOTAL: ${formatPrice(summary.subtotal)}
@@ -67,69 +66,66 @@ Your order is currently being prepared for shipment.
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Leather-Land-Invoice-${order.info.fullName.split(' ')[0]}.txt`;
+    link.download = `Leather-Land-Invoice-${displayOrderNumber}.txt`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   };
 
-  const handleViewDetails = () => {
-    const summarySection = document.getElementById('order-summary-section');
-    if (summarySection) {
-      summarySection.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
   return (
-    <div className="max-w-[1024px] mx-auto px-4 sm:px-6 lg:px-8 py-16 animate-fade-in relative">
-      {/* Subtle celebration accent */}
-      <div className="absolute top-0 left-0 w-full h-32 overflow-hidden pointer-events-none z-0">
-        <div className="absolute inset-0 bg-gradient-to-b from-primary/10 to-transparent" />
-      </div>
-
-      {/* Success Hero */}
-      <div className="relative z-10 flex flex-col items-center text-center mb-20 animate-fade-in-up">
-        <div className="relative mb-10">
-          <div className="absolute inset-0 bg-primary/20 rounded-full animate-ping opacity-75 h-32 w-32 -m-4"></div>
-          <div className="relative flex items-center justify-center w-24 h-24 rounded-full bg-white border-2 border-primary/30 shadow-2xl">
-            <FiCheckCircle className="text-primary text-6xl" />
-          </div>
+    <div className="max-w-screen-lg w-full mx-auto px-gutter-xl py-section-md animate-fade-in">
+      {/* Success Header */}
+      <div className="flex flex-col items-center text-center gap-gutter-md mb-section-md">
+        <div className="w-20 h-20 rounded-full bg-light-surface-container-low border-2 border-forest-green flex items-center justify-center text-forest-green">
+          <FiCheckCircle className="w-10 h-10" />
         </div>
-        <h1 className="font-serif text-5xl md:text-6xl text-secondary font-bold mb-6 tracking-tight">Order Confirmed!</h1>
-        <p className="text-xl text-grey/80 mb-2 font-light">Thank you for your purchase, {order.info.fullName.split(' ')[0]}.</p>
-        <p className="text-xs text-taupe font-bold uppercase tracking-[0.3em] mb-10">Order #{displayOrderNumber}</p>
-        <div className="inline-flex items-center gap-3 px-6 py-3 bg-primary/10 rounded-full text-secondary text-sm font-bold border border-primary/20 shadow-sm">
-          <FiMail className="text-primary text-lg" />
+        <span className="font-label text-label-sm text-forest-green uppercase">
+          ORDER #{displayOrderNumber}
+        </span>
+        <h1 className="font-headline text-display-lg-mobile md:text-display-lg text-brand-navy">
+          Order Confirmed!
+        </h1>
+        <p className="font-body text-body-md text-light-on-surface-variant">
+          Thank you for your purchase, {order.info.fullName.split(' ')[0]}.
+        </p>
+        <div className="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm bg-light-surface-container-low rounded-full border border-light-outline-variant font-label text-label-md text-brand-navy">
+          <FiMail className="w-4 h-4 text-crimson-red" />
           <span>Confirmation sent to {order.info.email}</span>
         </div>
       </div>
 
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
-        {/* Left Column */}
-        <div className="lg:col-span-7 flex flex-col gap-8">
-          {/* Estimated Delivery */}
-          <div className="bg-white rounded-2xl p-8 border border-secondary/5 shadow-soft flex gap-8 items-start">
-            <div className="p-4 bg-ivory rounded-2xl text-primary shrink-0 shadow-inner">
-              <FiTruck className="text-3xl" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+        {/* Left */}
+        <div className="lg:col-span-7 flex flex-col gap-gutter-lg">
+          <div className="bg-light-surface rounded-md p-gutter-xl border border-light-outline-variant flex gap-gutter-lg items-start">
+            <div className="p-gutter-md bg-light-surface-container-low rounded-md text-forest-green shrink-0">
+              <FiTruck className="w-6 h-6" />
             </div>
             <div className="flex-1">
-              <h2 className="text-xl font-bold text-secondary mb-2">Estimated Delivery</h2>
-              <p className="text-3xl font-serif text-primary font-bold mb-4">{estimatedDeliveryRange}</p>
-              <div className="w-full bg-ivory rounded-full h-2 mb-4">
-                <div className="bg-primary h-2 rounded-full w-1/4 shadow-sm"></div>
+              <h2 className="font-title text-title-md text-brand-navy mb-1">Estimated Delivery</h2>
+              <p className="font-headline text-headline-sm text-forest-green mb-gutter-sm">
+                {estimatedDeliveryRange}
+              </p>
+              <div className="w-full bg-light-surface-container-high rounded-full h-1.5 mb-gutter-sm">
+                <div className="bg-forest-green h-1.5 rounded-full w-1/4" />
               </div>
-              <p className="text-sm text-grey font-medium">We are preparing your order for shipment.</p>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                We are preparing your order for shipment.
+              </p>
             </div>
           </div>
 
-          {/* Details Card */}
-          <div className="bg-white rounded-2xl p-8 border border-secondary/5 shadow-soft">
-            <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-taupe mb-8">Shipping Details</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-12">
+          <div className="bg-light-surface rounded-md p-gutter-xl border border-light-outline-variant">
+            <h3 className="font-label text-label-sm uppercase text-light-on-surface-variant mb-gutter-md">
+              Shipping Details
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xl">
               <div>
-                <h4 className="font-bold text-secondary mb-4 text-sm">Shipping Address</h4>
-                <address className="not-italic text-grey text-sm leading-relaxed font-medium">
+                <h4 className="font-title text-title-sm text-brand-navy mb-gutter-xs">
+                  Shipping Address
+                </h4>
+                <address className="not-italic font-body text-body-sm text-light-on-surface-variant leading-relaxed">
                   {order.info.fullName}<br />
                   {order.info.address}<br />
                   {order.info.city}, {order.info.state} {order.info.postalCode}<br />
@@ -137,109 +133,95 @@ Your order is currently being prepared for shipment.
                 </address>
               </div>
               <div>
-                <h4 className="font-bold text-secondary mb-4 text-sm">Payment Method</h4>
-                <div className="flex items-center gap-3 text-grey font-medium text-sm">
-                  <FiFileText className="text-taupe text-lg" />
+                <h4 className="font-title text-title-sm text-brand-navy mb-gutter-xs">
+                  Payment Method
+                </h4>
+                <div className="flex items-center gap-gutter-xs font-body text-body-sm text-light-on-surface-variant">
+                  <FiFileText className="w-4 h-4" />
                   <span>Cash on Delivery</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Action Buttons (Desktop) */}
-          <div className="hidden lg:flex flex-col gap-4 mt-4">
-            <button 
+          <div className="flex flex-col gap-gutter-sm">
+            <button
+              type="button"
               onClick={onContinueShopping}
-              className="w-full bg-primary hover:bg-secondary text-white font-bold py-5 px-8 rounded-xl transition-all shadow-xl flex items-center justify-center gap-3 group active:scale-95 uppercase tracking-widest text-sm"
+              className="w-full bg-crimson-red text-on-crimson-red py-gutter-lg rounded-xs font-headline text-label-lg uppercase tracking-wider hover:bg-brand-navy transition-colors inline-flex items-center justify-center gap-gutter-sm"
             >
-              Continue Shopping <FiArrowRight className="group-hover:translate-x-1 transition-transform" />
+              Continue Shopping <FiArrowRight className="w-4 h-4" />
             </button>
-            <div className="flex gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
               <Link
                 href={`/track-order?orderNumber=${encodeURIComponent(displayOrderNumber)}&email=${encodeURIComponent(order.info.email)}`}
-                className="flex-1 bg-white border border-taupe/30 hover:border-secondary text-secondary font-bold py-5 px-8 rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm hover:shadow-md uppercase tracking-widest text-xs"
+                className="bg-light-surface border border-light-outline-variant hover:border-brand-navy text-brand-navy py-gutter-md rounded-xs font-label text-label-md uppercase inline-flex items-center justify-center gap-gutter-xs transition-colors"
               >
-                <FiSearch className="text-xl" /> Track Order
+                <FiSearch className="w-4 h-4" /> Track Order
               </Link>
-              <button 
-                onClick={handleDownloadPDF}
-                className="flex-1 bg-white border border-taupe/30 hover:border-secondary text-secondary font-bold py-5 px-8 rounded-xl transition-all flex items-center justify-center gap-3 shadow-sm hover:shadow-md uppercase tracking-widest text-xs"
+              <button
+                type="button"
+                onClick={handleDownloadInvoice}
+                className="bg-light-surface border border-light-outline-variant hover:border-brand-navy text-brand-navy py-gutter-md rounded-xs font-label text-label-md uppercase inline-flex items-center justify-center gap-gutter-xs transition-colors"
               >
-                <FiDownload className="text-xl" /> Download Invoice
+                <FiDownload className="w-4 h-4" /> Download Invoice
               </button>
             </div>
           </div>
         </div>
 
-        {/* Right Column: Order Summary */}
-        <div className="lg:col-span-5" id="order-summary-section">
-          <div className="bg-white rounded-2xl p-8 border border-secondary/5 shadow-soft sticky top-28">
-            <div className="flex justify-between items-center mb-8 pb-4 border-b border-taupe/10">
-              <h3 className="text-lg font-bold text-secondary">Order Summary</h3>
-              <span className="text-xs font-bold text-taupe uppercase tracking-widest">{order.items.length} Items</span>
-            </div>
+        {/* Right: Order Summary */}
+        <aside className="lg:col-span-5 bg-light-surface-container-low rounded-md p-gutter-xl border border-light-outline-variant lg:sticky lg:top-24">
+          <div className="flex justify-between items-center mb-gutter-lg pb-gutter-sm border-b border-light-outline-variant">
+            <h3 className="font-headline text-title-lg text-brand-navy">Order Summary</h3>
+            <span className="font-label text-label-sm uppercase text-light-on-surface-variant tabular-nums">
+              {order.items.length} {order.items.length === 1 ? 'Item' : 'Items'}
+            </span>
+          </div>
 
-            <div className="space-y-6 mb-10 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
-              {order.items.map((item) => (
-                <div key={item.id} className="flex gap-4">
-                  <div className="w-20 h-24 rounded-xl bg-ivory border border-taupe/10 overflow-hidden shrink-0 shadow-sm">
-                    <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
-                  </div>
-                  <div className="flex-1 flex flex-col justify-center">
-                    <h4 className="font-bold text-secondary text-sm mb-1 leading-tight">{item.name}</h4>
-                    <p className="text-[10px] text-taupe font-bold uppercase tracking-wider mb-2">{item.color} | Qty: {item.quantity}</p>
-                    <p className="font-serif font-bold text-secondary text-sm">${(item.price * item.quantity).toFixed(2)}</p>
-                  </div>
+          <div className="flex flex-col gap-gutter-md mb-gutter-lg max-h-96 overflow-y-auto custom-scrollbar">
+            {order.items.map((item) => (
+              <div key={item.id} className="flex gap-gutter-md">
+                <div className="relative w-16 h-20 rounded-sm overflow-hidden bg-light-surface-container shrink-0">
+                  {item.imageUrl && (
+                    <Image src={item.imageUrl} alt={item.name} fill sizes="64px" className="object-cover" />
+                  )}
                 </div>
-              ))}
-            </div>
+                <div className="flex-1 min-w-0">
+                  <h4 className="font-title text-title-sm text-brand-navy line-clamp-2">{item.name}</h4>
+                  <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                    {item.color} · Qty {item.quantity}
+                  </p>
+                  <p className="font-title text-title-sm text-light-on-surface tabular-nums mt-0.5">
+                    {formatPrice(item.price * item.quantity)}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
 
-            <div className="space-y-3 py-6 border-t border-taupe/10 text-sm font-medium text-grey">
-              <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span className="text-secondary font-bold">{formatPrice(summary.subtotal)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Shipping</span>
-                <span className="text-green-700 font-bold uppercase text-[10px] tracking-widest">Free</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Tax</span>
-                <span className="text-secondary font-bold">{formatPrice(summary.tax)}</span>
-              </div>
+          <div className="flex flex-col gap-gutter-xs py-gutter-md border-t border-light-outline-variant tabular-nums font-body text-body-sm">
+            <div className="flex justify-between">
+              <span className="text-light-on-surface-variant">Subtotal</span>
+              <span className="text-light-on-surface">{formatPrice(summary.subtotal)}</span>
             </div>
-
-            <div className="pt-6 border-t border-taupe/10 mt-6 flex justify-between items-end">
-              <span className="font-bold text-secondary text-lg">Total</span>
-              <div className="flex flex-col items-end">
-                <span className="font-serif text-3xl font-bold text-primary">{formatPrice(summary.total)}</span>
-                <span className="text-[10px] font-bold text-taupe uppercase tracking-widest">USD · Cash on Delivery</span>
-              </div>
+            <div className="flex justify-between">
+              <span className="text-light-on-surface-variant">Shipping</span>
+              <span className="font-label text-label-sm text-forest-green uppercase">FREE</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-light-on-surface-variant">Tax</span>
+              <span className="text-light-on-surface">{formatPrice(summary.tax)}</span>
             </div>
           </div>
-        </div>
 
-        {/* Action Buttons (Mobile) */}
-        <div className="lg:hidden flex flex-col gap-4 mt-8">
-          <button 
-            onClick={onContinueShopping}
-            className="w-full bg-primary hover:bg-secondary text-white font-bold py-5 rounded-xl shadow-xl flex items-center justify-center gap-3 uppercase tracking-widest text-sm"
-          >
-            Continue Shopping <FiArrowRight />
-          </button>
-          <button 
-            onClick={handleViewDetails}
-            className="w-full bg-white border border-taupe/30 text-secondary font-bold py-5 rounded-xl shadow-sm uppercase tracking-widest text-xs flex items-center justify-center gap-3"
-          >
-            <FiFileText className="text-xl" /> View Details
-          </button>
-          <button 
-            onClick={handleDownloadPDF}
-            className="w-full bg-white border border-taupe/30 text-secondary font-bold py-5 rounded-xl shadow-sm uppercase tracking-widest text-xs flex items-center justify-center gap-3"
-          >
-            <FiDownload className="text-xl" /> Download Invoice
-          </button>
-        </div>
+          <div className="pt-gutter-md border-t border-light-outline-variant flex justify-between items-baseline tabular-nums">
+            <span className="font-title text-title-md text-brand-navy">Total</span>
+            <span className="font-headline text-headline-sm text-brand-navy">
+              {formatPrice(summary.total)}
+            </span>
+          </div>
+        </aside>
       </div>
     </div>
   );

@@ -1,137 +1,173 @@
 'use client';
 
-import React from 'react';
-import { FiSearch, FiChevronRight, FiChevronDown, FiMessageCircle } from 'react-icons/fi';
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { FiSearch, FiChevronDown, FiMessageSquare } from 'react-icons/fi';
+
+const FAQ_SECTIONS = [
+  {
+    id: 'ordering',
+    title: 'Ordering',
+    questions: [
+      {
+        q: 'How do I place an order?',
+        a: 'Browse our collection, select your preferred color and size, and click "Add to Bag". When ready, proceed to checkout for a fast, secure order.',
+      },
+      {
+        q: 'Can I modify my order after placing it?',
+        a: 'We process orders quickly. If you need to change a size or address, contact our support team within 1 hour of purchase.',
+      },
+      {
+        q: 'What payment methods do you accept?',
+        a: 'We currently support Cash on Delivery across Pakistan with free insured shipping included.',
+      },
+    ],
+  },
+  {
+    id: 'shipping',
+    title: 'Shipping & Delivery',
+    questions: [
+      {
+        q: 'Do you ship nationwide?',
+        a: 'Yes, we offer free express shipping across Pakistan on all outerwear orders.',
+      },
+      {
+        q: 'How long will my order take to arrive?',
+        a: 'In-stock Prime Delivery jackets ship within 24 hours and typically arrive in 3–4 business days.',
+      },
+    ],
+  },
+  {
+    id: 'returns',
+    title: 'Returns & Exchanges',
+    questions: [
+      {
+        q: 'What is your return policy?',
+        a: 'Unworn items in original condition qualify for free size exchanges and returns within 30 days (extended through January 31 for holiday orders).',
+      },
+    ],
+  },
+  {
+    id: 'products',
+    title: 'Leather & Care',
+    questions: [
+      {
+        q: 'How do I care for my leather jacket?',
+        a: 'Keep away from prolonged direct sunlight and heavy rain. Wipe clean with a soft dry cloth, condition every 6 months, and hang on a wide padded hanger.',
+      },
+      {
+        q: 'Is it real leather?',
+        a: 'Yes — every jacket is crafted from 100% real full-grain lambskin or cowhide leather with breathable interior lining.',
+      },
+    ],
+  },
+];
 
 const FAQPage: React.FC = () => {
-  const sections = [
-    {
-      id: "ordering",
-      title: "Ordering",
-      questions: [
-        { q: "How do I place an order?", a: "Simply browse our collection, select your desired item, and click 'Add to Cart'. When you are ready, follow the secure checkout prompts to complete your purchase." },
-        { q: "Can I modify my order after placing it?", a: "We process orders quickly. If you need modifications, please contact our concierge team within 1 hour of purchase." },
-        { q: "What payment methods do you accept?", a: "We accept all major credit cards, PayPal, Apple Pay, and Google Pay. We also offer financing through Klarna in select regions." }
-      ]
-    },
-    {
-      id: "shipping",
-      title: "Shipping & Delivery",
-      questions: [
-        { q: "Do you ship internationally?", a: "Currently, we only ship to Pakistan. We are working on expanding to other countries soon." },
-        { q: "How long will my order take to arrive?", a: "Standard shipping takes 3-4 days." }
-      ]
-    },
-    {
-      id: "returns",
-      title: "Returns & Exchanges",
-      questions: [
-        { q: "What is your return policy?", a: "We accept returns of unused items in original packaging within 30 days of delivery. Custom or personalized items are final sale." }
-      ]
-    },
-    {
-      id: "products",
-      title: "Products & Care",
-      questions: [
-        { q: "How do I care for my leather goods?", a: "Avoid direct sunlight and moisture. Use a high-quality leather conditioner every 3-6 months. Store in provided dust bags." },
-        { q: "Where are your products made?", a: "All Leather Land goods are handcrafted by skilled artisans in Florence, Italy, using ethically sourced vegetable-tanned leather." }
-      ]
-    }
-  ];
+  const [query, setQuery] = useState('');
+  const normalized = query.trim().toLowerCase();
+
+  const visibleSections = FAQ_SECTIONS.map((section) => ({
+    ...section,
+    questions: normalized
+      ? section.questions.filter(
+          (item) =>
+            item.q.toLowerCase().includes(normalized) ||
+            item.a.toLowerCase().includes(normalized)
+        )
+      : section.questions,
+  })).filter((s) => s.questions.length > 0);
 
   return (
-    <div className="animate-fade-in bg-background-light min-h-screen">
-      {/* Hero & Search */}
-      <div className="bg-white border-b border-secondary/5 pt-20 pb-16 px-6">
-        <div className="max-w-4xl mx-auto text-center space-y-8">
-          <h1 className="font-serif text-5xl md:text-6xl font-bold text-secondary tracking-tight">
+    <div className="flex flex-col animate-fade-in">
+      {/* Header & Search */}
+      <section className="w-full bg-light-surface-container-low border-b border-light-outline-variant py-section-md px-gutter-xl">
+        <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-gutter-sm">
+          <span className="font-label text-label-sm text-crimson-red uppercase">HELP CENTER</span>
+          <h1 className="font-headline text-headline-lg text-brand-navy">
             Frequently Asked Questions
           </h1>
-          <p className="text-grey font-light text-xl max-w-2xl mx-auto">
-            Find answers to common questions about our craftsmanship, shipping, and leather care.
+          <p className="font-body text-body-md text-light-on-surface-variant max-w-xl">
+            Quick answers on sizing, real lambskin care, shipping times, and extended holiday returns.
           </p>
-          
-          <div className="max-w-xl mx-auto mt-12 relative group">
-            <FiSearch className="absolute left-5 top-1/2 -translate-y-1/2 text-taupe text-xl group-focus-within:text-primary transition-colors" />
-            <input 
-              className="w-full h-16 pl-14 pr-6 rounded-2xl bg-ivory/30 border-0 shadow-soft text-secondary placeholder-taupe/60 focus:ring-2 focus:ring-primary/20 focus:outline-none transition-all outline-none" 
-              placeholder="Search for answers..." 
+          <div className="w-full max-w-md relative mt-gutter-sm">
+            <FiSearch className="w-4 h-4 text-light-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
               type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search for answers..."
+              className="w-full bg-light-surface border border-light-outline-variant rounded-xs pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-brand-navy focus:outline-none focus:ring-1 focus:ring-brand-navy"
             />
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="max-w-7xl mx-auto px-6 py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-16">
-          {/* Sidebar Nav */}
-          <aside className="hidden lg:block lg:col-span-3">
-            <div className="sticky top-32 space-y-2">
-              <h3 className="px-4 pb-4 text-[10px] font-bold text-taupe uppercase tracking-[0.3em]">Categories</h3>
-              <nav className="space-y-1">
-                {sections.map((section, idx) => (
-                  <a 
-                    key={section.id}
-                    href={`#${section.id}`} 
-                    className={`flex items-center justify-between px-5 py-4 text-sm font-bold rounded-xl transition-all uppercase tracking-widest ${idx === 0 ? 'bg-white shadow-soft text-primary border-l-4 border-primary' : 'text-grey hover:bg-white hover:text-primary'}`}
-                  >
-                    {section.title}
-                    <FiChevronRight className="text-lg opacity-30" />
-                  </a>
-                ))}
-              </nav>
-              
-              <div className="mt-12 p-8 bg-secondary rounded-2xl text-center shadow-xl relative overflow-hidden group">
-                <div className="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-                <FiMessageCircle className="text-primary text-4xl mx-auto mb-4" />
-                <h4 className="font-serif font-bold text-white text-lg mb-2">Need help?</h4>
-                <p className="text-[10px] text-ivory/60 uppercase tracking-widest mb-6">Available 24/7</p>
-                <button className="text-xs font-bold text-primary underline underline-offset-4 hover:text-white transition-all uppercase tracking-widest">Contact Support</button>
-              </div>
+      <section className="max-w-screen-xl w-full mx-auto px-gutter-xl py-section-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-2xl items-start">
+        {/* Sidebar */}
+        <aside className="hidden lg:flex lg:col-span-3 flex-col gap-gutter-md lg:sticky lg:top-24">
+          <nav className="flex flex-col gap-gutter-xs border border-light-outline-variant rounded-md p-gutter-md bg-light-surface">
+            <span className="font-label text-label-sm uppercase text-light-on-surface-variant px-gutter-sm pb-gutter-xs">
+              Categories
+            </span>
+            {FAQ_SECTIONS.map((section) => (
+              <a
+                key={section.id}
+                href={`#${section.id}`}
+                className="px-gutter-sm py-gutter-sm rounded-xs font-label text-label-md text-brand-navy hover:bg-light-surface-container-low transition-colors"
+              >
+                {section.title}
+              </a>
+            ))}
+          </nav>
+
+          <div className="bg-brand-navy text-on-brand-navy rounded-md p-gutter-xl flex flex-col items-center text-center gap-gutter-sm">
+            <FiMessageSquare className="w-6 h-6 text-amber-gold" />
+            <h3 className="font-headline text-title-md">Still need help?</h3>
+            <p className="font-body text-body-sm opacity-85">
+              Our team responds within 4 business hours.
+            </p>
+            <Link
+              href="/contact"
+              className="mt-gutter-xs bg-crimson-red text-on-crimson-red px-gutter-lg py-gutter-sm rounded-xs font-label text-label-md uppercase hover:bg-light-surface hover:text-brand-navy transition-colors"
+            >
+              Contact Us
+            </Link>
+          </div>
+        </aside>
+
+        {/* Questions */}
+        <div className="lg:col-span-9 flex flex-col gap-section-md">
+          {visibleSections.length === 0 ? (
+            <div className="p-gutter-2xl bg-light-surface-container-low rounded-md border border-light-outline-variant text-center font-body text-body-md text-light-on-surface-variant">
+              No FAQ entries match &ldquo;{query}&rdquo;.
             </div>
-          </aside>
-
-          {/* Main FAQ Content */}
-          <div className="col-span-1 lg:col-span-9 space-y-20">
-            {sections.map((section) => (
-              <section key={section.id} id={section.id} className="scroll-mt-32">
-                <h2 className="font-serif text-3xl font-bold text-secondary mb-10 flex items-center gap-5">
-                  <span className="w-12 h-0.5 bg-primary/30 rounded-full"></span> 
+          ) : (
+            visibleSections.map((section) => (
+              <div key={section.id} id={section.id} className="scroll-mt-24 flex flex-col gap-gutter-md">
+                <h2 className="font-headline text-headline-sm text-brand-navy border-b border-light-outline-variant pb-gutter-sm">
                   {section.title}
                 </h2>
-                <div className="space-y-6">
-                  {section.questions.map((item, qIdx) => (
-                    <details 
-                      key={qIdx} 
-                      className="group bg-white rounded-2xl border border-secondary/5 overflow-hidden transition-all duration-300 hover:shadow-soft"
-                    >
-                      <summary className="flex cursor-pointer items-center justify-between gap-6 p-8 transition-colors group-open:bg-ivory/10">
-                        <span className="text-lg font-bold text-secondary font-serif group-hover:text-primary transition-colors">{item.q}</span>
-                        <FiChevronDown className="text-taupe text-xl transition-transform duration-500 group-open:rotate-180 group-open:text-primary" />
+                <div className="flex flex-col divide-y divide-light-outline-variant border-b border-light-outline-variant">
+                  {section.questions.map((item) => (
+                    <details key={item.q} className="group py-gutter-md">
+                      <summary className="flex cursor-pointer items-center justify-between gap-gutter-md list-none">
+                        <span className="font-title text-title-md text-brand-navy group-hover:text-crimson-red transition-colors">
+                          {item.q}
+                        </span>
+                        <FiChevronDown className="w-4 h-4 text-light-on-surface-variant shrink-0 transition-transform group-open:rotate-180" />
                       </summary>
-                      <div className="px-8 pb-8 pt-0 text-grey font-light leading-relaxed animate-fade-in text-base">
-                        <p>{item.a}</p>
-                      </div>
+                      <p className="mt-gutter-sm font-body text-body-md text-light-on-surface-variant">
+                        {item.a}
+                      </p>
                     </details>
                   ))}
                 </div>
-              </section>
-            ))}
-
-            {/* Support Banner */}
-            <div className="bg-secondary rounded-3xl p-12 md:p-16 text-center relative overflow-hidden shadow-2xl">
-              <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at 20% 50%, #C9A96E 0%, transparent 50%)' }}></div>
-              <div className="relative z-10 max-w-2xl mx-auto">
-                <h3 className="font-serif text-4xl font-bold text-white mb-6">Still have questions?</h3>
-                <p className="text-ivory/80 mb-10 text-lg font-light">Our dedicated concierge team is here to assist you with any inquiries regarding our products or your order.</p>
-                <button className="inline-flex items-center justify-center h-16 px-12 bg-primary hover:bg-white text-secondary text-sm font-bold rounded-xl transition-all shadow-xl uppercase tracking-widest active:scale-95">
-                  Contact Us
-                </button>
               </div>
-            </div>
-          </div>
+            ))
+          )}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

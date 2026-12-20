@@ -148,7 +148,7 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const fetchAllProducts = async () => {
     try {
-      const res = await fetch('/api/products');
+      const res = await fetch('/api/products?limit=100');
       if (res.ok) {
         const data = await res.json();
         const mapped: Product[] = data.map((p: any) => ({
@@ -158,10 +158,12 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           rating: p.rating || 5,
           reviewCount: p.review_count || 0,
           imageUrl: p.image_url || '',
+          backImageUrl: p.back_image_url || undefined,
+          images: Array.isArray(p.images) ? p.images : undefined,
           category: p.category || 'Leather Goods',
           description: p.description || '',
-          stock: p.stock || 0,
-          material: p.material || 'Full-grain · Hand-stitched',
+          stock: p.stock ?? 0,
+          material: p.material || '100% Real Lambskin',
         }));
         setAllProducts(mapped);
       }

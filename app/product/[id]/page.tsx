@@ -1,68 +1,100 @@
 import React from 'react';
 import { prisma } from '@/lib/prisma';
 import ProductClient from './ProductClient';
+import ProductUnavailableNotice from '@/components/ui/ProductUnavailableNotice';
 import { Product } from '@/types';
+import {
+  buildProductGalleryImages,
+  getPrimaryAndBackImages,
+  ProductGalleryImage,
+} from '@/utils/productImages';
 
 export const dynamic = 'force-dynamic';
 
-export interface ProductImage {
-  id: string;
-  image_url: string;
-  alt_text: string | null;
-  sort_order: number;
-}
+export type ProductImage = ProductGalleryImage;
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  // Fetch the specific product along with its images using Prisma relations
-  const productData = await prisma.product.findUnique({
-    where: { id },
-    include: {
-      productImages: {
-        orderBy: {
-          sortOrder: 'asc'
-        }
-      }
-    }
-  });
+  let productData: any = null;
+  let dbError = false;
 
-  if (!productData) {
-    return <div className="text-center py-20">Product not found</div>;
+  try {
+    productData = await prisma.product.findUnique({
+      where: { id },
+      include: {
+        productImages: {
+          orderBy: {
+            sortOrder: 'asc',
+          },
+        },
+      },
+    });
+  } catch (err) {
+    console.error('PDP product lookup temporarily unavailable:', err);
+    dbError = true;
   }
 
-  const productImages: ProductImage[] = (productData.productImages || []).map((img: any) => ({
-    id: img.id,
-    image_url: img.imageUrl,
-    alt_text: img.altText,
-    sort_order: img.sortOrder
-  }));
+  if (dbError || !productData) {
+    return (
+      <div className="max-w-screen-md w-full mx-auto px-gutter-xl py-section-lg">
+        <ProductUnavailableNotice
+          showHomeLink
+          title="No Products Found"
+          message={
+            dbError
+              ? 'We are currently unable to load this product. Our technical team is working on it — please check back shortly.'
+              : 'This item could not be found or is currently unavailable. Please explore the rest of our collection.'
+          }
+        />
+      </div>
+    );
+  }
+
+  const productImages: ProductImage[] = buildProductGalleryImages(
+    productData.imag_url,
+    productData.productImages,
+    productData.name
+  );
+
+  const { primaryImage, backImage } = getPrimaryAndBackImages(
+    productData.imag_url,
+    productData.productImages,
+    productData.name
+  );
 
   const product: Product = {
     id: productData.id,
     name: productData.name,
     price: parseFloat(productData.price as any) || 0,
     category: productData.category,
-    imageUrl: productImages.length > 0 ? productImages[0].image_url : (productData.imag_url || ''),
+    imageUrl: primaryImage,
+    backImageUrl: backImage ?? undefined,
+    images: productImages.map((img) => img.image_url),
     rating: parseFloat(productData.rating as any) || 5,
     reviewCount: productData.reviewCount || 0,
-    description: productData.description ?? undefined
+    description: productData.description ?? undefined,
+    stock: productData.stock,
   };
 
-  // Fetch related products (e.g., same category, excluding current)
-  // Limited to 4 for the UI
-  const relatedData = await prisma.product.findMany({
-    where: {
-      category: product.category,
-      NOT: { id }
-    },
-    take: 4
-  });
+  let finalRelated: any[] = [];
+  try {
+    const relatedData = await prisma.product.findMany({
+      where: {
+        category: product.category,
+        NOT: { id },
+      },
+      include: {
+        productImages: {
+          orderBy: { sortOrder: 'asc' },
+        },
+      },
+      take: 4,
+    });
 
-  // Fallback if not enough related items in category, just get any other items
-  let finalRelated = relatedData || [];
+    finalRelated = relatedData || [];
 
-  if (finalRelated.length < 4) {
+    if (finalRelated.length < 4) {
       const existingIds = new Set(finalRelated.map((p) => p.id));
       existingIds.add(id);
 
@@ -70,25 +102,40 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         where: {
           NOT: {
             id: {
-              in: Array.from(existingIds)
-            }
-          }
+              in: Array.from(existingIds),
+            },
+          },
         },
-        take: 4 - finalRelated.length
+        include: {
+          productImages: {
+            orderBy: { sortOrder: 'asc' },
+          },
+        },
+        take: 4 - finalRelated.length,
       });
 
       finalRelated = [...finalRelated, ...fallbackData];
+    }
+  } catch (err) {
+    console.error('Related products temporarily unavailable:', err);
+    finalRelated = [];
   }
 
-  const relatedProducts: Product[] = finalRelated.map((p: any) => ({
-    id: p.id,
-    name: p.name,
-    price: parseFloat(p.price) || 0,
-    category: p.category,
-    imageUrl: p.imag_url || '',
-    rating: parseFloat(p.rating) || 5,
-    reviewCount: p.reviewCount || 0,
-  }));
+  const relatedProducts: Product[] = finalRelated.map((p: any) => {
+    const relImages = getPrimaryAndBackImages(p.imag_url, p.productImages, p.name);
+    return {
+      id: p.id,
+      name: p.name,
+      price: parseFloat(p.price) || 0,
+      category: p.category,
+      imageUrl: relImages.primaryImage,
+      backImageUrl: relImages.backImage ?? undefined,
+      images: relImages.gallery.map((g) => g.image_url),
+      rating: parseFloat(p.rating) || 5,
+      reviewCount: p.reviewCount || 0,
+      stock: p.stock,
+    };
+  });
 
   return (
     <ProductClient

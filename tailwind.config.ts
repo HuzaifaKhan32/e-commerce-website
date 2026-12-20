@@ -1,4 +1,3 @@
-
 import type { Config } from "tailwindcss";
 
 const config: Config = {
@@ -10,43 +9,145 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        primary: "#C9A96E", // Champagne Gold
-        secondary: "#3E2723", // Rich Espresso Brown
-        ivory: "#FAF7F2", // Warm Ivory
-        taupe: "#D4C5B9", // Soft Taupe
-        grey: "#4A4A4A",
-        "background-light": "#FAF7F2",
-        "background-dark": "#1a1614",
+        // Leather Land bespoke luxury atelier palette
+        // Obsidian Charcoal, Burnished Saddle Cognac, Heritage Pine, Champagne Brass, Warm Alabaster/Suede
+        "brand-navy": "#161412",
+        "on-brand-navy": "#FCFBF9",
+        "footer-navy": "#0D0C0A",
+        "on-footer-navy": "#F4F0EA",
+        "crimson-red": "#9A4326",
+        "on-crimson-red": "#FFFFFF",
+        "forest-green": "#2B4236",
+        "on-forest-green": "#FCFBF9",
+        "amber-gold": "#D4AF6A",
+        "on-amber-gold": "#161412",
+        "kraft-tan": "#EAE2D6",
+        "on-kraft-tan": "#161412",
+        "light-primary": "#161412",
+        "light-on-primary": "#FCFBF9",
+        "light-secondary": "#7D341C",
+        "light-on-secondary": "#FFFFFF",
+        "light-tertiary": "#2B4236",
+        "light-on-tertiary": "#FCFBF9",
+        "light-surface": "#FCFBF9",
+        "light-on-surface": "#181614",
+        "light-on-surface-variant": "#5C564F",
+        "light-surface-container-low": "#F4F0EA",
+        "light-surface-container": "#ECE6DD",
+        "light-surface-container-high": "#DFD7CC",
+        "light-outline": "#7A7269",
+        "light-outline-variant": "#E3DCD2",
+        "light-error": "#8E2B22",
+        "light-on-error": "#FFFFFF",
+        "dark-primary": "#D4AF6A",
+        "dark-on-primary": "#161412",
+        "dark-secondary": "#E29578",
+        "dark-on-secondary": "#161412",
+        "dark-tertiary": "#8EB19D",
+        "dark-on-tertiary": "#0E1D15",
+        "dark-surface": "#161412",
+        "dark-on-surface": "#F4F0EA",
+        "dark-on-surface-variant": "#C9C0B5",
+        "dark-surface-container-low": "#1F1C19",
+        "dark-surface-container": "#2A2622",
+        "dark-surface-container-high": "#39332E",
+        "dark-outline": "#8A8075",
+        "dark-outline-variant": "#47403A",
+        "dark-error": "#FFB4AB",
+        "dark-on-error": "#690005",
+
+        // Legacy token aliases harmonized to Leather Land palette
+        primary: "#9A4326",
+        secondary: "#161412",
+        ivory: "#F4F0EA",
+        taupe: "#7A7269",
+        grey: "#5C564F",
+        gold: "#D4AF6A",
+        "background-light": "#FCFBF9",
+        "background-dark": "#161412",
+      },
+      borderRadius: {
+        none: "0px",
+        xs: "2px",
+        sm: "4px",
+        DEFAULT: "6px",
+        md: "8px",
+        lg: "12px",
+        xl: "16px",
+        full: "9999px",
+      },
+      spacing: {
+        "gutter-xs": "4px",
+        "gutter-sm": "8px",
+        "gutter-md": "12px",
+        "gutter-lg": "16px",
+        "gutter-xl": "24px",
+        "gutter-2xl": "32px",
+        "section-md": "48px",
+        "section-lg": "64px",
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "sans-serif"],
-        serif: ["var(--font-playfair)", "Playfair Display", "serif"],
+        display: ["var(--font-playfair)", '"Playfair Display"', "Georgia", "serif"],
+        headline: ["var(--font-playfair)", '"Playfair Display"', "Georgia", "serif"],
+        serif: ["var(--font-playfair)", '"Playfair Display"', "Georgia", "serif"],
+        title: ["var(--font-plus-jakarta)", '"Plus Jakarta Sans"', "sans-serif"],
+        body: ["var(--font-plus-jakarta)", '"Plus Jakarta Sans"', "sans-serif"],
+        label: ["var(--font-plus-jakarta)", '"Plus Jakarta Sans"', "sans-serif"],
+        sans: ["var(--font-plus-jakarta)", '"Plus Jakarta Sans"', "sans-serif"],
+      },
+      fontSize: {
+        "display-lg": ["44px", { lineHeight: "50px", letterSpacing: "-0.6px", fontWeight: "700" }],
+        "display-lg-mobile": ["32px", { lineHeight: "38px", letterSpacing: "-0.4px", fontWeight: "700" }],
+        "headline-lg": ["30px", { lineHeight: "36px", letterSpacing: "-0.3px", fontWeight: "600" }],
+        "headline-md": ["28px", { lineHeight: "34px", letterSpacing: "-0.25px", fontWeight: "600" }],
+        "headline-sm": ["22px", { lineHeight: "28px", letterSpacing: "-0.15px", fontWeight: "600" }],
+        "title-lg": ["18px", { lineHeight: "24px", letterSpacing: "-0.1px", fontWeight: "600" }],
+        "title-md": ["15px", { lineHeight: "20px", letterSpacing: "0px", fontWeight: "600" }],
+        "title-sm": ["13px", { lineHeight: "18px", letterSpacing: "0px", fontWeight: "600" }],
+        "body-md": ["14px", { lineHeight: "21px", letterSpacing: "0px", fontWeight: "400" }],
+        "body-sm": ["12px", { lineHeight: "18px", letterSpacing: "0px", fontWeight: "400" }],
+        "label-lg": ["13px", { lineHeight: "16px", letterSpacing: "0.7px", fontWeight: "700" }],
+        "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.35px", fontWeight: "600" }],
+        "label-sm": ["10px", { lineHeight: "14px", letterSpacing: "1.1px", fontWeight: "700" }],
       },
       boxShadow: {
-        soft: "0 4px 24px rgba(62, 39, 35, 0.06)",
-        luxury: "0 8px 40px rgba(62, 39, 35, 0.12)",
+        soft: "0 4px 24px rgba(22, 20, 18, 0.06)",
+        luxury: "0 10px 40px rgba(22, 20, 18, 0.12)",
+      },
+      transitionDuration: {
+        "state-change": "150ms",
+        "card-hover": "200ms",
+      },
+      transitionDelay: {
+        "state-change": "0ms",
+        "card-hover": "0ms",
+      },
+      transitionTimingFunction: {
+        "state-change": "ease-out",
+        "card-hover": "cubic-bezier(0.2, 0, 0, 1)",
       },
       animation: {
-        'fade-in': 'fadeIn 1.2s ease-out forwards',
-        'fade-in-up': 'fadeInUp 1s ease-out 0.3s forwards',
-        'slide-in-right': 'slideInRight 0.5s ease-out forwards',
+        "fade-in": "fadeIn 0.35s ease-out forwards",
+        "fade-in-up": "fadeInUp 0.5s ease-out forwards",
+        "slide-in-right": "slideInRight 0.3s ease-out forwards",
       },
       keyframes: {
         fadeIn: {
-          '0%': { opacity: '0' },
-          '100%': { opacity: '1' },
+          "0%": { opacity: "0" },
+          "100%": { opacity: "1" },
         },
         fadeInUp: {
-          '0%': { opacity: '0', transform: 'translateY(20px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
+          "0%": { opacity: "0", transform: "translateY(16px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
         },
         slideInRight: {
-          '0%': { opacity: '0', transform: 'translateX(30px)' },
-          '100%': { opacity: '1', transform: 'translateX(0)' },
-        }
-      }
+          "0%": { opacity: "0", transform: "translateX(24px)" },
+          "100%": { opacity: "1", transform: "translateX(0)" },
+        },
+      },
     },
   },
   plugins: [],
 };
+
 export default config;

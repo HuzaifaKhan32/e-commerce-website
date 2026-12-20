@@ -4,14 +4,9 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import ProductDetailPage from '@/components/ProductDetailPage';
 import { useStore } from '@/context/StoreContext';
-import { Product } from '@/types';
+import { Product, ProductGalleryImage } from '@/types';
 
-export interface ProductImage {
-  id: string;
-  image_url: string;
-  alt_text: string | null;
-  sort_order: number;
-}
+export type ProductImage = ProductGalleryImage;
 
 interface ProductClientProps {
   product: Product;
@@ -19,14 +14,19 @@ interface ProductClientProps {
   productImages: ProductImage[];
 }
 
-export default function ProductClient({ product, relatedProducts, productImages }: ProductClientProps) {
+export default function ProductClient({
+  product,
+  relatedProducts,
+  productImages,
+}: ProductClientProps) {
   const router = useRouter();
   const {
     addToCart,
+    toggleCart,
     toggleWishlist,
     wishlist,
     isProductInCart,
-    addToRecentlyViewed
+    addToRecentlyViewed,
   } = useStore();
 
   const navigateToProduct = (p: Product) => {
@@ -36,17 +36,18 @@ export default function ProductClient({ product, relatedProducts, productImages 
 
   return (
     <ProductDetailPage
-        product={product}
-        relatedProducts={relatedProducts}
-        productImages={productImages}
-        onBack={() => router.back()}
-        onAddToCart={addToCart}
-        onToggleWishlist={toggleWishlist}
-        onProductClick={navigateToProduct}
-        wishlist={wishlist}
-        isProductInCart={isProductInCart}
-        isWishlisted={wishlist.includes(product.id)}
-        isInCart={isProductInCart(product.id)}
+      product={product}
+      relatedProducts={relatedProducts}
+      productImages={productImages}
+      onBack={() => router.back()}
+      onAddToCart={addToCart}
+      onAddRelatedToCart={(p) => toggleCart(p)}
+      onToggleWishlist={toggleWishlist}
+      onProductClick={navigateToProduct}
+      wishlist={wishlist}
+      isProductInCart={isProductInCart}
+      isWishlisted={wishlist.includes(product.id)}
+      isInCart={isProductInCart(product.id)}
     />
   );
 }

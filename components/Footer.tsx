@@ -1,160 +1,161 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { FiShoppingBag, FiInstagram, FiFacebook, FiTwitter } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { FiMessageSquare, FiStar } from 'react-icons/fi';
+import NewsletterBand from './ui/NewsletterBand';
 
 const Footer: React.FC = () => {
-  const [email, setEmail] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleSubscribe = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!email || !email.includes('@')) {
-      toast.error('Please enter a valid email address');
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      const response = await fetch('/api/subscribe', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        toast.success(data.message || 'Thank you for subscribing!');
-        setEmail('');
-      } else {
-        toast.error(data.error || 'Failed to subscribe. Please try again.');
-      }
-    } catch (error) {
-      toast.error('An error occurred. Please try again.');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   return (
-    <footer className="bg-secondary text-ivory py-20 border-t border-white/5">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
-          <div className="col-span-1 md:col-span-1">
-            <Link href="/" className="flex items-center gap-3 mb-8 cursor-pointer">
-              <FiShoppingBag className="text-primary text-4xl" />
-              <h2 className="font-serif text-2xl font-bold tracking-tight">LEATHER LAND</h2>
+    <>
+      <NewsletterBand />
+
+      <footer className="w-full bg-footer-navy text-on-footer-navy border-t border-brand-navy pb-20">
+        <div className="max-w-screen-xl mx-auto px-gutter-xl py-section-md grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-2xl">
+          {/* Col 1: Brand */}
+          <div className="flex flex-col gap-gutter-md">
+            <Link href="/" className="font-headline text-headline-sm text-on-footer-navy tracking-[0.12em] uppercase">
+              Leather Land
             </Link>
-            <p className="text-ivory/70 text-sm leading-relaxed mb-8 max-w-xs font-light">
-              Crafting heritage quality leather goods for the modern individual since 1985. We prioritize durability, design, and timeless elegance.
+            <p className="font-body text-body-sm text-on-footer-navy opacity-75">
+              Full-grain lambskin &amp; cowhide jackets, tailored blazers, and heritage coats crafted by Leather Land with honest direct-to-consumer value.
             </p>
-            <div className="flex gap-4">
+            <div className="flex items-center gap-gutter-sm">
               {[
-                { icon: <FiInstagram />, label: 'Instagram' },
-                { icon: <FiFacebook />, label: 'Facebook' },
-                { icon: <FiTwitter />, label: 'Twitter' }
+                { label: 'Facebook', code: 'FB' },
+                { label: 'Instagram', code: 'IG' },
+                { label: 'Pinterest', code: 'PI' },
+                { label: 'YouTube', code: 'YT' },
+                { label: 'TikTok', code: 'TT' },
               ].map((social) => (
                 <a
-                  key={social.label}
-                  className="text-ivory/70 hover:text-primary transition-all p-3 border border-ivory/10 rounded-full hover:border-primary transform hover:-translate-y-1"
+                  key={social.code}
                   href="#"
                   aria-label={social.label}
+                  className="w-8 h-8 rounded-full bg-brand-navy text-on-brand-navy flex items-center justify-center hover:bg-crimson-red transition-colors duration-state-change"
                 >
-                  <span className="text-xl">{social.icon}</span>
+                  <span className="font-label text-label-sm">{social.code}</span>
                 </a>
               ))}
             </div>
           </div>
 
-          <div>
-            <h3 className="font-serif text-lg font-bold mb-8 text-primary uppercase tracking-widest">Shop</h3>
-            <ul className="space-y-4 text-sm text-ivory/80">
-              {[
-                { name: 'New Arrivals', href: '/shop?category=new' },
-                { name: 'Best Sellers', href: '/shop?category=best' },
-                { name: "Men's Collection", href: '/shop?category=men' },
-                { name: "Women's Collection", href: '/shop?category=women' }
-              ].map((link) => (
-                <li key={link.name}>
-                  <Link href={link.href} className="hover:text-primary transition-colors flex items-center gap-3 group text-left">
-                    <span className="w-1.5 h-1.5 bg-primary/30 rounded-full group-hover:w-3 group-hover:bg-primary transition-all"></span>
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          {/* Col 2: Shop */}
+          <div className="flex flex-col gap-gutter-sm">
+            <h3 className="font-label text-label-md text-on-footer-navy uppercase tracking-wider mb-gutter-xs">
+              Shop
+            </h3>
+            <Link href="/shop?category=Men" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              Men&apos;s Jackets
+            </Link>
+            <Link href="/shop?category=Women" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              Women&apos;s Jackets
+            </Link>
+            <Link href="/shop?category=Shearling" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              Shearling &amp; Trucker
+            </Link>
+            <Link href="/shop?category=Bomber" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              Bomber Jackets
+            </Link>
+            <Link href="/shop" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              All Outerwear
+            </Link>
           </div>
 
-          <div>
-            <h3 className="font-serif text-lg font-bold mb-8 text-primary uppercase tracking-widest">Support</h3>
-            <ul className="space-y-4 text-sm text-ivory/80">
-              {[
-                { name: 'Contact Us', href: '/contact' },
-                { name: 'Track Order', href: '/track-order' },
-                { name: 'Shipping & Returns', href: '/faq' },
-                { name: 'Care Instructions', href: '/faq' },
-                { name: 'FAQ', href: '/faq' },
-                { name: 'About Us', href: '/about' }
-              ].map((link) => (
-                <li key={link.name}>
-                  <Link href={link.href} className="hover:text-primary transition-colors flex items-center gap-3 group text-left">
-                    <span className="w-1.5 h-1.5 bg-primary/30 rounded-full group-hover:w-3 group-hover:bg-primary transition-all"></span>
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          {/* Col 3: Company */}
+          <div className="flex flex-col gap-gutter-sm">
+            <h3 className="font-label text-label-md text-on-footer-navy uppercase tracking-wider mb-gutter-xs">
+              Company
+            </h3>
+            <Link href="/about" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              About Us
+            </Link>
+            <Link href="/about" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              Our Leather
+            </Link>
+            <Link href="/#reviews" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              Reviews
+            </Link>
+            <Link href="/wishlist" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              Wishlist
+            </Link>
           </div>
 
-          <div>
-            <h3 className="font-serif text-lg font-bold mb-8 text-primary uppercase tracking-widest">Stay in the Loop</h3>
-            <p className="text-ivory/70 text-sm mb-6 font-light">Subscribe for exclusive offers, limited releases, and updates.</p>
-            <form onSubmit={handleSubscribe} className="flex flex-col gap-4">
-              <input
-                className="bg-ivory/5 border border-ivory/10 rounded-xl px-5 py-4 text-sm text-ivory placeholder:text-ivory/30 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full transition-all"
-                placeholder="Your email address"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className={`bg-primary text-secondary font-bold text-sm px-5 py-4 rounded-xl hover:bg-white transition-all transform active:scale-95 shadow-lg tracking-widest uppercase ${isSubmitting ? 'opacity-70 cursor-not-allowed' : ''}`}
-              >
-                {isSubmitting ? 'SUBMITTING...' : 'SUBSCRIBE'}
-              </button>
-            </form>
+          {/* Col 4: Customer Care */}
+          <div className="flex flex-col gap-gutter-sm">
+            <h3 className="font-label text-label-md text-on-footer-navy uppercase tracking-wider mb-gutter-xs">
+              Customer Care
+            </h3>
+            <Link href="/track-order" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              Track Order
+            </Link>
+            <Link href="/faq" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              Shipping &amp; Delivery
+            </Link>
+            <Link href="/faq" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              Returns &amp; Exchanges
+            </Link>
+            <Link href="/contact" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              Contact Us
+            </Link>
           </div>
-        </div>
 
-        <div className="border-t border-ivory/5 pt-10 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="text-ivory/30 text-[10px] tracking-[0.2em] uppercase">© {new Date().getFullYear()} Leather Land. Handcrafted Heritage.</p>
-          <div className="flex gap-10 text-ivory/30 text-[10px] tracking-[0.2em] uppercase">
-            <Link
-              href="/privacy-policy"
-              className="hover:text-ivory transition-colors underline-offset-8 hover:underline"
-            >
+          {/* Col 5: Policies */}
+          <div className="flex flex-col gap-gutter-sm">
+            <h3 className="font-label text-label-md text-on-footer-navy uppercase tracking-wider mb-gutter-xs">
+              Policies
+            </h3>
+            <Link href="/privacy-policy" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
               Privacy Policy
             </Link>
-            <Link
-              href="/terms"
-              className="hover:text-ivory transition-colors underline-offset-8 hover:underline"
-            >
-              Terms &amp; Conditions
+            <Link href="/terms" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              Terms of Service
+            </Link>
+            <Link href="/faq" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              FAQ
+            </Link>
+            <Link href="/auth" className="font-body text-body-sm text-on-footer-navy opacity-80 hover:opacity-100 transition-opacity">
+              Account Sign In
             </Link>
           </div>
         </div>
-      </div>
-    </footer>
+
+        {/* Bottom Copyright Bar */}
+        <div className="border-t border-brand-navy">
+          <div className="max-w-screen-xl mx-auto px-gutter-xl py-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+            <p className="font-body text-body-sm text-on-footer-navy opacity-75">
+              © {new Date().getFullYear()} Leather Land. All rights reserved.
+            </p>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              {['VISA', 'MC', 'AMEX', 'PAYPAL', 'COD'].map((badge) => (
+                <span
+                  key={badge}
+                  className="bg-light-surface text-brand-navy px-gutter-sm py-gutter-xs rounded-xs font-label text-label-sm uppercase"
+                >
+                  {badge}
+                </span>
+              ))}
+              <Link
+                href="/#reviews"
+                className="inline-flex items-center gap-gutter-xs bg-forest-green text-on-forest-green px-gutter-md py-gutter-xs rounded-xs font-label text-label-sm uppercase"
+              >
+                <FiStar className="w-3 h-3 fill-current" aria-hidden="true" />
+                Customer Reviews
+              </Link>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      {/* Fixed Bottom-Right Support FAB */}
+      <Link
+        href="/contact"
+        aria-label="Open customer support"
+        className="fixed bottom-6 right-6 z-30 w-12 h-12 rounded-full bg-brand-navy text-on-brand-navy shadow-lg flex items-center justify-center hover:bg-crimson-red transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-navy"
+      >
+        <FiMessageSquare className="w-5 h-5" aria-hidden="true" />
+      </Link>
+    </>
   );
 };
 

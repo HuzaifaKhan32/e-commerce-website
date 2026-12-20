@@ -1,4 +1,11 @@
 
+export interface ProductGalleryImage {
+  id: string;
+  image_url: string;
+  alt_text: string | null;
+  sort_order: number;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -6,6 +13,8 @@ export interface Product {
   rating: number;
   reviewCount: number;
   imageUrl: string;
+  backImageUrl?: string;
+  images?: string[];
   category: string;
   description?: string;
   stock?: number;

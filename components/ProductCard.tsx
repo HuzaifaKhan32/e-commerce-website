@@ -1,10 +1,11 @@
-
 'use client';
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { FiStar, FiHeart, FiPlus, FiCheck, FiLoader } from 'react-icons/fi';
-import { Product } from '../types';
+import { FiHeart, FiPlus, FiCheck, FiLoader } from 'react-icons/fi';
+import { Product } from '@/types';
+import Badge from './ui/Badge';
+import StarRating from './ui/StarRating';
 
 interface ProductCardProps {
   product: Product;
@@ -21,16 +22,21 @@ const ProductCard: React.FC<ProductCardProps> = ({
   onAddToCart,
   onToggleWishlist,
   isWishlisted,
-  isInCart
+  isInCart,
 }) => {
   const [isLoading, setIsLoading] = useState(false);
+  const [frontError, setFrontError] = useState(false);
+  const [backError, setBackError] = useState(false);
+
+  const frontSrc = product.imageUrl || (product as any).image_url || '';
+  const backSrc = product.backImageUrl || '';
+  const hasBackPreview = Boolean(backSrc && backSrc !== frontSrc && !backError);
 
   const handleClick = () => {
     setIsLoading(true);
-    // Give visual feedback before navigation
     setTimeout(() => {
       onClick();
-    }, 150);
+    }, 100);
   };
 
   const handleAddToCart = (e: React.MouseEvent) => {
@@ -43,89 +49,129 @@ const ProductCard: React.FC<ProductCardProps> = ({
     onToggleWishlist();
   };
 
+  const topBadge =
+    product.stock !== undefined && product.stock > 0 && product.stock <= 5
+      ? { label: 'LIMITED RUN', variant: 'crimson' as const }
+      : product.rating >= 4.8 || product.reviewCount >= 50
+        ? { label: 'SIGNATURE', variant: 'navy' as const }
+        : { label: 'NEW ARRIVAL', variant: 'navy' as const };
+
   return (
-    <div
-      className="group aged-leather-card rounded-xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 cursor-pointer flex flex-col h-full relative"
+    <article
       onClick={handleClick}
+      className="group bg-light-surface flex flex-col gap-gutter-sm h-full cursor-pointer relative"
     >
-      {/* Loading Overlay */}
-      {isLoading && (
-        <div className="absolute inset-0 bg-white/90 backdrop-blur-sm z-10 flex items-center justify-center">
-          <FiLoader className="animate-spin text-5xl text-[#8B4513]" />
-        </div>
-      )}
+      {/* Image Container */}
+      <div className="relative bg-light-surface-container rounded-md overflow-hidden aspect-[3/4] border border-light-outline-variant/80">
+        {isLoading && (
+          <div className="absolute inset-0 bg-light-surface/80 backdrop-blur-[2px] z-20 flex items-center justify-center">
+            <FiLoader className="animate-spin w-7 h-7 text-brand-navy" />
+          </div>
+        )}
 
-      {/* Subtle leather grain overlay */}
-      <div className="absolute inset-0 leather-grain opacity-20 pointer-events-none z-[1]" />
+        <Badge variant={topBadge.variant} className="absolute top-2 left-2 z-10">
+          {topBadge.label}
+        </Badge>
 
-      <div className="relative aspect-[4/5] overflow-hidden bg-[#F5E6D3]">
-        <Image
-          alt={product.name}
-          className="object-cover transition-transform duration-700 group-hover:scale-110"
-          src={product.imageUrl || (product as any).image_url || ''}
-          fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-          quality={85}
-        />
+        {frontSrc && !frontError ? (
+          <>
+            <Image
+              src={frontSrc}
+              alt={product.name}
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              quality={85}
+              onError={() => setFrontError(true)}
+              className={`object-cover transition-all duration-card-hover ease-card-hover ${
+                hasBackPreview ? 'group-hover:opacity-0' : 'group-hover:scale-105'
+              }`}
+            />
+            {hasBackPreview && (
+              <Image
+                src={backSrc}
+                alt={`${product.name} - Back View`}
+                fill
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                quality={80}
+                onError={() => setBackError(true)}
+                className="object-cover opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100"
+              />
+            )}
+          </>
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm uppercase px-4 text-center">
+            {product.name}
+          </div>
+        )}
+
+        {/* Wishlist button */}
         <button
+          type="button"
           onClick={handleWishlist}
-          className={`absolute top-4 right-4 p-2.5 bg-white/95 backdrop-blur-sm rounded-lg shadow-md opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 duration-300 transition-all border border-[#D4A574]/20 ${
-            isWishlisted ? 'text-[#8B4513]' : 'text-[#2C2416] hover:text-[#8B4513]'
+          aria-label={
+            isWishlisted
+              ? `Remove ${product.name} from wishlist`
+              : `Add ${product.name} to wishlist`
+          }
+          className={`absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-light-surface/95 flex items-center justify-center border border-light-outline-variant transition-all duration-state-change hover:border-brand-navy ${
+            isWishlisted ? 'text-crimson-red' : 'text-brand-navy opacity-90 sm:opacity-0 sm:group-hover:opacity-100'
           }`}
-          aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
         >
-          <FiHeart className={`text-xl ${isWishlisted ? 'fill-current' : ''}`} />
+          <FiHeart className={`w-4 h-4 ${isWishlisted ? 'fill-crimson-red' : ''}`} />
+        </button>
+
+        {/* Quick Add button */}
+        <button
+          type="button"
+          onClick={handleAddToCart}
+          aria-label={isInCart ? `${product.name} in bag` : `Add ${product.name} to bag`}
+          className={`absolute bottom-2 right-2 z-10 inline-flex items-center gap-1 px-gutter-sm py-1.5 rounded-xs font-label text-label-sm uppercase transition-all duration-state-change shadow-sm ${
+            isInCart
+              ? 'bg-forest-green text-on-forest-green'
+              : 'bg-brand-navy text-on-brand-navy sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 hover:bg-crimson-red'
+          }`}
+        >
+          {isInCart ? (
+            <>
+              <FiCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              In Bag
+            </>
+          ) : (
+            <>
+              <FiPlus className="w-3.5 h-3.5" aria-hidden="true" />
+              Quick Add
+            </>
+          )}
         </button>
       </div>
 
-      <div className="p-5 flex flex-col flex-grow bg-gradient-to-b from-white to-[#F5E6D3]/30 relative z-[2]">
-        <div className="flex justify-between items-start mb-2">
-          <h3 className="text-[#2C2416] font-serif text-lg font-bold leading-tight group-hover:text-[#8B4513] transition-colors flex-1">
-            {product.name}
-          </h3>
-        </div>
-
-        <p className="text-[9px] text-[#8B4513] uppercase tracking-[0.2em] font-bold mb-2 flex items-center gap-1">
-          <span className="w-2 h-px bg-[#8B4513]" />
-          {(product.material || 'Full-grain · Hand-stitched')}
-        </p>
-
-        {(product.stock !== undefined && product.stock > 0 && product.stock <= 5) && (
-          <span className="inline-block w-fit mb-2 px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest text-[#8B4513] bg-[#D4A574]/20 border border-[#D4A574]/40 rounded">
-            Limited run
-          </span>
+      {/* Promo / Status Badges */}
+      <div className="flex flex-wrap items-center gap-gutter-xs">
+        <Badge variant="crimson">FREE SHIPPING</Badge>
+        {product.stock !== undefined && product.stock === 0 ? (
+          <Badge variant="neutral">OUT OF STOCK</Badge>
+        ) : product.stock !== undefined && product.stock <= 5 ? (
+          <Badge variant="gold">{product.stock} LEFT</Badge>
+        ) : (
+          <Badge variant="forest">IN STOCK</Badge>
         )}
-
-        <div className="flex items-center gap-1 mb-3" role="group" aria-label={`Rating: ${product.rating} out of 5 stars`}>
-          {[...Array(5)].map((_, i) => (
-            <FiStar
-              key={i}
-              className={`text-sm ${i < product.rating ? 'text-[#B87333] fill-current' : 'text-[#D4A574]'}`}
-              aria-hidden="true"
-            />
-          ))}
-          <span className="text-xs text-[#8B4513] ml-1 font-medium" aria-label={`${product.reviewCount} reviews`}>
-            ({product.reviewCount})
-          </span>
-          <span className="sr-only">{product.rating} out of 5 stars</span>
-        </div>
-
-        <div className="mt-auto flex items-center justify-between pt-4 border-t border-[#D4A574]/20">
-          <p className="text-[#8B4513] font-bold text-xl font-serif">${product.price.toFixed(2)}</p>
-          <button
-            onClick={handleAddToCart}
-            className={`p-2.5 rounded-lg transition-all duration-300 transform active:scale-90 shadow-sm border ${
-              isInCart
-                ? 'bg-[#8B4513] text-white border-[#8B4513]'
-                : 'bg-white text-[#8B4513] border-[#D4A574]/30 hover:bg-[#8B4513] hover:text-white hover:border-[#8B4513]'
-            }`}
-            aria-label={isInCart ? `Remove ${product.name} from cart` : `Add ${product.name} to cart`}
-          >
-            {isInCart ? <FiCheck className="text-xl" /> : <FiPlus className="text-xl" />}
-          </button>
-        </div>
       </div>
-    </div>
+
+      {/* Rating */}
+      <StarRating rating={product.rating} reviewCount={product.reviewCount} />
+
+      {/* Title */}
+      <h3 className="font-title text-title-sm text-light-on-surface line-clamp-2 group-hover:text-brand-navy transition-colors">
+        {product.name}
+      </h3>
+
+      {/* Price */}
+      <div className="flex items-baseline gap-gutter-sm tabular-nums mt-auto">
+        <span className="font-title text-title-md text-light-on-surface">
+          ${product.price.toFixed(2)}
+        </span>
+      </div>
+    </article>
   );
 };
 
